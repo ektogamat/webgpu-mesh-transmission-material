@@ -1,3 +1,4 @@
+import { BackSide } from "three/webgpu";
 import {
   Fn,
   Loop,
@@ -19,6 +20,7 @@ import {
   div,
   rand,
   screenSize,
+  screenUV,
   textureBicubicLevel,
   cameraPosition,
   cameraViewMatrix,
@@ -35,7 +37,11 @@ import {
   DFGLUT,
   frontFacing,
   dispersion,
+  linearDepth,
+  viewportDepthTexture,
+  viewportMipTexture,
   viewportOpaqueMipTexture,
+  viewportSafeUV,
 } from "three/tsl";
 
 const MAX_TRANSMISSION_SAMPLES = 16;
@@ -93,11 +99,16 @@ const volumeAttenuation = Fn(
   ],
 });
 
-const viewportBackdropTexture = viewportOpaqueMipTexture();
+const viewportBackSideTexture = viewportMipTexture();
+const viewportFrontSideTexture = viewportOpaqueMipTexture();
 
 function createGetTransmissionSample() {
-  return Fn(([fragCoord, roughnessVal, iorVal]) => {
-    const sharpSample = viewportBackdropTexture.sample(fragCoord);
+  return Fn(([fragCoord, roughnessVal, iorVal], { material }) => {
+    const vTexture =
+      material.side === BackSide
+        ? viewportBackSideTexture
+        : viewportFrontSideTexture;
+    const sharpSample = vTexture.sample(fragCoord);
     const roughnessLod = applyIorToRoughness(roughnessVal, iorVal);
     const lod = log2(screenSize.x).mul(roughnessLod);
     const blurredSample = textureBicubicLevel(sharpSample, lod);
@@ -136,7 +147,13 @@ function createRefractSample(getTransmissionSample) {
         vec2(refractionCoords.x, refractionCoords.y.oneMinus()),
       );
 
-      return getTransmissionSample(refractionCoords, roughnessVal, iorVal);
+      const depth = linearDepth();
+      const depthTest = linearDepth(viewportDepthTexture(refractionCoords))
+        .sub(depth);
+      const finalUV = depthTest.lessThan(0).select(screenUV, refractionCoords);
+      const safeUV = viewportSafeUV(finalUV);
+
+      return getTransmissionSample(safeUV, roughnessVal, iorVal);
     },
   );
 }
