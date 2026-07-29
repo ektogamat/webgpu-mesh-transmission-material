@@ -48,9 +48,9 @@ export default function Overlay() {
 
       <div className="bottom-bar ui-chrome">
         <div className="bottom-bar-copy">
-          <h1>Gelatinous Cube</h1>
-          <span className="bottom-bar-badge">WebGPU Glass Transmission</span>
-          <p className="bottom-bar-hint">Drag to orbit · auto-rotate enabled</p>
+          <h2>WEBGPU</h2>
+          <h1>MESH TRANSMISSION MATERIAL</h1>
+          <span className="bottom-bar-badge">REACT THREE FIBER</span>
         </div>
       </div>
 

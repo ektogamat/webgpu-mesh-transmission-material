@@ -1,7 +1,6 @@
 import { BackSide } from "three/webgpu";
 import {
   Fn,
-  Loop,
   float,
   vec2,
   vec3,
@@ -14,14 +13,12 @@ import {
   log2,
   exp,
   mix,
-  pow,
   max,
   select,
   div,
-  rand,
+  If,
   screenSize,
   screenUV,
-  textureBicubicLevel,
   cameraPosition,
   cameraViewMatrix,
   cameraProjectionMatrix,
@@ -41,10 +38,7 @@ import {
   viewportDepthTexture,
   viewportMipTexture,
   viewportOpaqueMipTexture,
-  viewportSafeUV,
 } from "three/tsl";
-
-const MAX_TRANSMISSION_SAMPLES = 16;
 
 const getVolumeTransmissionRay = Fn(
   ([n, v, thicknessVal, iorVal, modelMatrix]) => {
@@ -70,17 +64,6 @@ const getVolumeTransmissionRay = Fn(
   ],
 });
 
-const applyIorToRoughness = Fn(([roughnessVal, iorVal]) =>
-  roughnessVal.mul(clamp(iorVal.mul(2.0).sub(2.0), 0.0, 1.0)),
-).setLayout({
-  name: "applyIorToRoughness",
-  type: "float",
-  inputs: [
-    { name: "roughnessVal", type: "float" },
-    { name: "iorVal", type: "float" },
-  ],
-});
-
 const volumeAttenuation = Fn(
   ([transmissionDistance, attColor, attDistance]) => {
     const attenuationCoefficient = log(attColor).negate().div(attDistance);
@@ -102,68 +85,124 @@ const volumeAttenuation = Fn(
 const viewportBackSideTexture = viewportMipTexture();
 const viewportFrontSideTexture = viewportOpaqueMipTexture();
 
-function createGetTransmissionSample() {
-  return Fn(([fragCoord, roughnessVal, iorVal], { material }) => {
-    const vTexture =
-      material.side === BackSide
-        ? viewportBackSideTexture
-        : viewportFrontSideTexture;
-    const sharpSample = vTexture.sample(fragCoord);
-    const roughnessLod = applyIorToRoughness(roughnessVal, iorVal);
-    const lod = log2(screenSize.x).mul(roughnessLod);
-    const blurredSample = textureBicubicLevel(sharpSample, lod);
-    return select(roughnessLod.greaterThan(0.001), blurredSample, sharpSample);
-  });
-}
-
-function createRefractSample(getTransmissionSample) {
-  return Fn(
-    ([
+const projectRefractedUV = Fn(
+  ([n, v, thicknessVal, iorVal, position, modelMatrix, viewMatrix, projMatrix]) => {
+    const transmissionRay = getVolumeTransmissionRay(
       n,
       v,
-      roughnessVal,
-      iorVal,
       thicknessVal,
+      iorVal,
+      modelMatrix,
+    );
+    const refractedRayExit = position.add(transmissionRay);
+    const ndcPos = projMatrix.mul(viewMatrix.mul(vec4(refractedRayExit, 1.0)));
+    const refractionCoords = vec2(ndcPos.xy.div(ndcPos.w)).toVar();
+    refractionCoords.addAssign(1.0);
+    refractionCoords.divAssign(2.0);
+    refractionCoords.assign(
+      vec2(refractionCoords.x, refractionCoords.y.oneMinus()),
+    );
+    return refractionCoords;
+  },
+);
+
+const sampleTransmissionAtUV = Fn(([uv, lod], { material }) => {
+  const vTexture =
+    material.side === BackSide
+      ? viewportBackSideTexture
+      : viewportFrontSideTexture;
+  return vTexture.sample(uv).level(lod);
+});
+
+const computeTransmissionColor = Fn(
+  (
+    [
+      n,
+      v,
+      thicknessVal,
+      iorVal,
       position,
       modelMatrix,
       viewMatrix,
       projMatrix,
-    ]) => {
-      const transmissionRay = getVolumeTransmissionRay(
+      lod,
+    ],
+    { material },
+  ) => {
+    if (material.side === BackSide) {
+      const refractionCoords = projectRefractedUV(
         n,
         v,
         thicknessVal,
         iorVal,
+        position,
         modelMatrix,
-      );
-      const refractedRayExit = position.add(transmissionRay);
-      const ndcPos = projMatrix.mul(
-        viewMatrix.mul(vec4(refractedRayExit, 1.0)),
-      );
-      const refractionCoords = vec2(ndcPos.xy.div(ndcPos.w)).toVar();
-      refractionCoords.addAssign(1.0);
-      refractionCoords.divAssign(2.0);
-      refractionCoords.assign(
-        vec2(refractionCoords.x, refractionCoords.y.oneMinus()),
+        viewMatrix,
+        projMatrix,
       );
 
       const depth = linearDepth();
-      const depthTest = linearDepth(viewportDepthTexture(refractionCoords))
-        .sub(depth);
+      const depthTest = linearDepth(viewportDepthTexture(refractionCoords)).sub(
+        depth,
+      );
       const finalUV = depthTest.lessThan(0).select(screenUV, refractionCoords);
-      const safeUV = viewportSafeUV(finalUV);
 
-      return getTransmissionSample(safeUV, roughnessVal, iorVal);
-    },
-  );
-}
+      return sampleTransmissionAtUV(finalUV, lod).rgb;
+    }
 
-export function createMtmVolumeRefraction(uniforms) {
-  const getTransmissionSample = createGetTransmissionSample();
-  const refractSample = createRefractSample(getTransmissionSample);
+    const halfSpread = iorVal.sub(1.0).mul(dispersion.mul(0.025));
+    const iorR = iorVal.sub(halfSpread);
+    const iorG = iorVal;
+    const iorB = iorVal.add(halfSpread);
 
+    const uvR = projectRefractedUV(
+      n,
+      v,
+      thicknessVal,
+      iorR,
+      position,
+      modelMatrix,
+      viewMatrix,
+      projMatrix,
+    );
+    const uvG = projectRefractedUV(
+      n,
+      v,
+      thicknessVal,
+      iorG,
+      position,
+      modelMatrix,
+      viewMatrix,
+      projMatrix,
+    );
+    const uvB = projectRefractedUV(
+      n,
+      v,
+      thicknessVal,
+      iorB,
+      position,
+      modelMatrix,
+      viewMatrix,
+      projMatrix,
+    );
+
+    const depth = linearDepth();
+    const depthTest = linearDepth(viewportDepthTexture(uvG)).sub(depth);
+    const useScreenUV = depthTest.lessThan(0);
+    const finalUvR = useScreenUV.select(screenUV, uvR);
+    const finalUvG = useScreenUV.select(screenUV, uvG);
+    const finalUvB = useScreenUV.select(screenUV, uvB);
+
+    const sampleR = sampleTransmissionAtUV(finalUvR, lod).r;
+    const sampleG = sampleTransmissionAtUV(finalUvG, lod).g;
+    const sampleB = sampleTransmissionAtUV(finalUvB, lod).b;
+
+    return vec3(sampleR, sampleG, sampleB);
+  },
+);
+
+export function createHybridVolumeRefraction(uniforms) {
   return Fn(() => {
-    const n = normalWorld;
     const position = positionWorld;
     const v = cameraPosition.sub(positionWorld).normalize();
     const roughnessVal = roughness;
@@ -181,110 +220,45 @@ export function createMtmVolumeRefraction(uniforms) {
     );
     const attColor = uniforms.attenuationColor;
     const attDistance = uniforms.attenuationDistance;
-    const sampleCount = uniforms.samples;
 
-    const transmissionAccum = vec3(0.0).toVar();
-    const runningSeed = float(0.0).toVar();
-    const randomCoords = rand(runningSeed);
-    runningSeed.addAssign(1.0);
+    const sampleNorm = normalWorld.toVar();
+    If(uniforms.distortion.greaterThan(0.0), () => {
+      const temporalOffset = vec3(
+        uniforms.time,
+        uniforms.time.negate(),
+        uniforms.time.negate(),
+      ).mul(uniforms.temporalDistortion);
+      const noisePos = position
+        .mul(uniforms.distortionScale)
+        .add(temporalOffset);
+      const distortionNormal = uniforms.distortion.mul(
+        vec3(
+          triNoise3D(noisePos, float(0.2), uniforms.time),
+          triNoise3D(noisePos.zxy, float(0.2), uniforms.time),
+          triNoise3D(noisePos.yxz, float(0.2), uniforms.time),
+        ),
+      );
+      sampleNorm.assign(normalize(normalWorld.add(distortionNormal)));
+    });
 
-    const thicknessSmear = thicknessVal.mul(
-      max(pow(roughnessVal, 0.33), uniforms.anisotropicBlur),
+    const lod = clamp(uniforms.anisotropicBlur, 0.0, 1.0).mul(
+      log2(max(screenSize.x, screenSize.y)),
     );
 
-    const distortionAmt = uniforms.distortion;
-    const temporalOffset = vec3(
-      uniforms.time,
-      uniforms.time.negate(),
-      uniforms.time.negate(),
-    ).mul(uniforms.temporalDistortion);
-    const noisePos = position.mul(uniforms.distortionScale).add(temporalOffset);
-    const distortionNormal = distortionAmt.mul(
-      vec3(
-        triNoise3D(noisePos, float(0.2), uniforms.time),
-        triNoise3D(noisePos.zxy, float(0.2), uniforms.time),
-        triNoise3D(noisePos.yxz, float(0.2), uniforms.time),
-      ),
+    const transmissionAccum = computeTransmissionColor(
+      sampleNorm,
+      v,
+      thicknessVal,
+      iorVal,
+      position,
+      modelMatrix,
+      viewMatrix,
+      projMatrix,
+      lod,
     );
-
-    const halfSpread = iorVal.sub(1.0).mul(dispersion.mul(0.025));
-    const iorR = iorVal.sub(halfSpread);
-    const iorG = iorVal;
-    const iorB = iorVal.add(halfSpread);
-
-    Loop(
-      {
-        start: 0,
-        end: MAX_TRANSMISSION_SAMPLES,
-        type: "float",
-        condition: "<",
-      },
-      ({ i }) => {
-        const active = float(i.lessThan(sampleCount));
-
-        const jx = rand(runningSeed.addAssign(1.0)).sub(0.5);
-        const jy = rand(runningSeed.addAssign(1.0)).sub(0.5);
-        const jz = rand(runningSeed.addAssign(1.0)).sub(0.5);
-        const jlen = pow(rand(runningSeed.addAssign(1.0)), 0.33);
-        const jitter = normalize(vec3(jx, jy, jz)).mul(jlen);
-
-        const sampleNorm = normalize(
-          n
-            .add(roughnessVal.mul(roughnessVal).mul(2.0).mul(jitter))
-            .add(distortionNormal),
-        );
-
-        const sampleOffset = i.add(randomCoords).div(sampleCount);
-        const sampleThickness = thicknessVal.add(
-          thicknessSmear.mul(sampleOffset),
-        );
-
-        const sampleR = refractSample(
-          sampleNorm,
-          v,
-          roughnessVal,
-          iorR,
-          sampleThickness,
-          position,
-          modelMatrix,
-          viewMatrix,
-          projMatrix,
-        ).r;
-
-        const sampleG = refractSample(
-          sampleNorm,
-          v,
-          roughnessVal,
-          iorG,
-          sampleThickness,
-          position,
-          modelMatrix,
-          viewMatrix,
-          projMatrix,
-        ).g;
-
-        const sampleB = refractSample(
-          sampleNorm,
-          v,
-          roughnessVal,
-          iorB,
-          sampleThickness,
-          position,
-          modelMatrix,
-          viewMatrix,
-          projMatrix,
-        ).b;
-
-        transmissionAccum.addAssign(
-          vec3(sampleR, sampleG, sampleB).mul(active),
-        );
-      },
-    );
-
-    transmissionAccum.divAssign(sampleCount);
 
     const transmissionRay = getVolumeTransmissionRay(
-      n,
+      sampleNorm,
       v,
       thicknessVal,
       iorVal,
@@ -294,7 +268,7 @@ export function createMtmVolumeRefraction(uniforms) {
       .mul(volumeAttenuation(length(transmissionRay), attColor, attDistance))
       .mul(transmissionAccum);
 
-    const dotNV = n.dot(v).clamp();
+    const dotNV = sampleNorm.dot(v).clamp();
     const fab = DFGLUT({ dotNV, roughness: roughnessVal });
     const F = specColor.mul(fab.x).add(specF90.mul(fab.y));
 
@@ -304,7 +278,6 @@ export function createMtmVolumeRefraction(uniforms) {
 }
 
 export function buildTransmissionBackdropNode(uniforms) {
-  const mtmVolumeRefraction = createMtmVolumeRefraction(uniforms);
-
-  return mtmVolumeRefraction();
+  const hybridVolumeRefraction = createHybridVolumeRefraction(uniforms);
+  return hybridVolumeRefraction();
 }

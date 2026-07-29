@@ -81,7 +81,7 @@ export const App = () => (
       minPolarAngle={0}
       maxPolarAngle={Math.PI / 2}
       autoRotate
-      autoRotateSpeed={0.05}
+      autoRotateSpeed={0.08}
     />
     <Suspense fallback={null}>
       <ambientLight intensity={Math.PI} />

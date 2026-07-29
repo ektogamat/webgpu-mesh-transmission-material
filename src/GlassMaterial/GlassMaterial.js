@@ -33,7 +33,6 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
       ior: uniform(glassSettings.ior),
       thickness: uniform(glassSettings.thickness),
       backsideThickness: uniform(glassSettings.backsideThickness),
-      samples: uniform(glassSettings.samples),
       anisotropicBlur: uniform(glassSettings.anisotropicBlur),
       distortion: uniform(glassSettings.distortion),
       distortionScale: uniform(glassSettings.distortionScale),
