@@ -11,14 +11,18 @@ import {
   clamp,
   log,
   log2,
+  pow,
   exp,
   mix,
   max,
   select,
   div,
   If,
+  and,
+  smoothstep,
   screenSize,
   screenUV,
+  textureBicubicLevel,
   cameraPosition,
   cameraViewMatrix,
   cameraProjectionMatrix,
@@ -106,31 +110,48 @@ const projectRefractedUV = Fn(
   },
 );
 
-const sampleTransmissionAtUV = Fn(([uv, lod], { material }) => {
-  const vTexture =
-    material.side === BackSide
-      ? viewportBackSideTexture
-      : viewportFrontSideTexture;
-  return vTexture.sample(uv).level(lod);
-});
+function createSampleTransmissionAtUV(uniforms) {
+  return Fn(([uv, lod], { material }) => {
+    const vTexture =
+      material.side === BackSide
+        ? viewportBackSideTexture
+        : viewportFrontSideTexture;
 
-const computeTransmissionColor = Fn(
-  (
-    [
-      n,
-      v,
-      thicknessVal,
-      iorVal,
-      position,
-      modelMatrix,
-      viewMatrix,
-      projMatrix,
-      lod,
-    ],
-    { material },
-  ) => {
-    if (material.side === BackSide) {
-      const refractionCoords = projectRefractedUV(
+    const transmissionSample = vTexture.sample(uv);
+    const result = transmissionSample.toVar();
+
+    If(
+      and(
+        uniforms.anisotropicBlur.greaterThan(0.0),
+        lod.greaterThan(0.0001),
+      ),
+      () => {
+        result.assign(textureBicubicLevel(transmissionSample, lod));
+      },
+    );
+
+    return result;
+  });
+}
+
+function createDirectionalLod(uniforms) {
+  return Fn(([baseLod, angleFactor, depthTest]) => {
+    const depthGap = max(depthTest, float(0.0));
+    const depthFactor = smoothstep(
+      float(0.0),
+      uniforms.blurDepthFalloff,
+      depthGap,
+    );
+    return baseLod.mul(max(angleFactor, depthFactor));
+  });
+}
+
+function createComputeTransmissionColor(uniforms, sampleTransmissionAtUV) {
+  const directionalLod = createDirectionalLod(uniforms);
+
+  return Fn(
+    (
+      [
         n,
         v,
         thicknessVal,
@@ -139,69 +160,93 @@ const computeTransmissionColor = Fn(
         modelMatrix,
         viewMatrix,
         projMatrix,
+        baseLod,
+        angleFactor,
+      ],
+      { material },
+    ) => {
+      if (material.side === BackSide) {
+        const refractionCoords = projectRefractedUV(
+          n,
+          v,
+          thicknessVal,
+          iorVal,
+          position,
+          modelMatrix,
+          viewMatrix,
+          projMatrix,
+        );
+
+        const depth = linearDepth();
+        const depthTest = linearDepth(
+          viewportDepthTexture(refractionCoords),
+        ).sub(depth);
+        const finalUV = depthTest.lessThan(0).select(screenUV, refractionCoords);
+        const finalLod = directionalLod(baseLod, angleFactor, depthTest);
+
+        return sampleTransmissionAtUV(finalUV, finalLod).rgb;
+      }
+
+      const halfSpread = iorVal.sub(1.0).mul(dispersion.mul(0.025));
+      const iorR = iorVal.sub(halfSpread);
+      const iorG = iorVal;
+      const iorB = iorVal.add(halfSpread);
+
+      const uvR = projectRefractedUV(
+        n,
+        v,
+        thicknessVal,
+        iorR,
+        position,
+        modelMatrix,
+        viewMatrix,
+        projMatrix,
+      );
+      const uvG = projectRefractedUV(
+        n,
+        v,
+        thicknessVal,
+        iorG,
+        position,
+        modelMatrix,
+        viewMatrix,
+        projMatrix,
+      );
+      const uvB = projectRefractedUV(
+        n,
+        v,
+        thicknessVal,
+        iorB,
+        position,
+        modelMatrix,
+        viewMatrix,
+        projMatrix,
       );
 
       const depth = linearDepth();
-      const depthTest = linearDepth(viewportDepthTexture(refractionCoords)).sub(
-        depth,
-      );
-      const finalUV = depthTest.lessThan(0).select(screenUV, refractionCoords);
+      const depthTest = linearDepth(viewportDepthTexture(uvG)).sub(depth);
+      const useScreenUV = depthTest.lessThan(0);
+      const finalUvR = useScreenUV.select(screenUV, uvR);
+      const finalUvG = useScreenUV.select(screenUV, uvG);
+      const finalUvB = useScreenUV.select(screenUV, uvB);
+      const finalLod = directionalLod(baseLod, angleFactor, depthTest);
 
-      return sampleTransmissionAtUV(finalUV, lod).rgb;
-    }
+      const sampleR = sampleTransmissionAtUV(finalUvR, finalLod).r;
+      const sampleG = sampleTransmissionAtUV(finalUvG, finalLod).g;
+      const sampleB = sampleTransmissionAtUV(finalUvB, finalLod).b;
 
-    const halfSpread = iorVal.sub(1.0).mul(dispersion.mul(0.025));
-    const iorR = iorVal.sub(halfSpread);
-    const iorG = iorVal;
-    const iorB = iorVal.add(halfSpread);
-
-    const uvR = projectRefractedUV(
-      n,
-      v,
-      thicknessVal,
-      iorR,
-      position,
-      modelMatrix,
-      viewMatrix,
-      projMatrix,
-    );
-    const uvG = projectRefractedUV(
-      n,
-      v,
-      thicknessVal,
-      iorG,
-      position,
-      modelMatrix,
-      viewMatrix,
-      projMatrix,
-    );
-    const uvB = projectRefractedUV(
-      n,
-      v,
-      thicknessVal,
-      iorB,
-      position,
-      modelMatrix,
-      viewMatrix,
-      projMatrix,
-    );
-
-    const depth = linearDepth();
-    const depthTest = linearDepth(viewportDepthTexture(uvG)).sub(depth);
-    const useScreenUV = depthTest.lessThan(0);
-    const finalUvR = useScreenUV.select(screenUV, uvR);
-    const finalUvG = useScreenUV.select(screenUV, uvG);
-    const finalUvB = useScreenUV.select(screenUV, uvB);
-
-    const sampleR = sampleTransmissionAtUV(finalUvR, lod).r;
-    const sampleG = sampleTransmissionAtUV(finalUvG, lod).g;
-    const sampleB = sampleTransmissionAtUV(finalUvB, lod).b;
-
-    return vec3(sampleR, sampleG, sampleB);
-  },
-);
+      return vec3(sampleR, sampleG, sampleB);
+    },
+  );
+}
 
 export function createHybridVolumeRefraction(uniforms) {
+  const sampleTransmissionAtUV = createSampleTransmissionAtUV(uniforms);
+  const computeTransmissionColor = createComputeTransmissionColor(
+    uniforms,
+    sampleTransmissionAtUV,
+  );
+
   return Fn(() => {
     const position = positionWorld;
     const v = cameraPosition.sub(positionWorld).normalize();
@@ -241,8 +286,13 @@ export function createHybridVolumeRefraction(uniforms) {
       sampleNorm.assign(normalize(normalWorld.add(distortionNormal)));
     });
 
-    const lod = clamp(uniforms.anisotropicBlur, 0.0, 1.0).mul(
-      log2(max(screenSize.x, screenSize.y)),
+    const dotNV = sampleNorm.dot(v).clamp();
+    const angleFactor = pow(
+      clamp(dotNV.oneMinus(), 0.0, 1.0),
+      uniforms.blurAnglePower,
+    );
+    const baseLod = pow(clamp(uniforms.anisotropicBlur, 0.0, 1.0), 1.5).mul(
+      log2(max(screenSize.x, screenSize.y)).mul(0.75),
     );
 
     const transmissionAccum = computeTransmissionColor(
@@ -254,7 +304,8 @@ export function createHybridVolumeRefraction(uniforms) {
       modelMatrix,
       viewMatrix,
       projMatrix,
-      lod,
+      baseLod,
+      angleFactor,
     );
 
     const transmissionRay = getVolumeTransmissionRay(
@@ -268,7 +319,6 @@ export function createHybridVolumeRefraction(uniforms) {
       .mul(volumeAttenuation(length(transmissionRay), attColor, attDistance))
       .mul(transmissionAccum);
 
-    const dotNV = sampleNorm.dot(v).clamp();
     const fab = DFGLUT({ dotNV, roughness: roughnessVal });
     const F = specColor.mul(fab.x).add(specF90.mul(fab.y));
 

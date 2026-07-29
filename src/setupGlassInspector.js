@@ -26,6 +26,8 @@ export function setupGlassInspector(inspector) {
   glass.add(glassSettings, "backsideThickness", 0, 10, 0.1);
   glass.add(glassSettings, "transmission", 0, 1, 0.01);
   glass.add(glassSettings, "anisotropicBlur", 0, 1, 0.01);
+  glass.add(glassSettings, "blurAnglePower", 0.5, 4, 0.01);
+  glass.add(glassSettings, "blurDepthFalloff", 0.0001, 0.02, 0.0001);
   glass.add(glassSettings, "distortion", 0, 1, 0.01);
   glass.add(glassSettings, "distortionScale", 0, 2, 0.01);
   glass.add(glassSettings, "temporalDistortion", 0, 1, 0.01);

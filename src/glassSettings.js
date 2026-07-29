@@ -13,6 +13,8 @@ export const glassSettings = {
   backsideThickness: 1.5,
   transmission: 1,
   anisotropicBlur: 0.47,
+  blurAnglePower: 1.5,
+  blurDepthFalloff: 0.003,
   distortion: 0,
   distortionScale: 0.3,
   temporalDistortion: 0.5,
@@ -60,6 +62,8 @@ export function applyGlassSettings(material, uniforms) {
 
   uniforms.transmission.value = s.transmission
   params.anisotropicBlur.value = s.anisotropicBlur
+  params.blurAnglePower.value = s.blurAnglePower
+  params.blurDepthFalloff.value = s.blurDepthFalloff
   params.distortion.value = s.distortion
   params.distortionScale.value = s.distortionScale
   params.temporalDistortion.value = s.temporalDistortion

@@ -34,6 +34,8 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
       thickness: uniform(glassSettings.thickness),
       backsideThickness: uniform(glassSettings.backsideThickness),
       anisotropicBlur: uniform(glassSettings.anisotropicBlur),
+      blurAnglePower: uniform(glassSettings.blurAnglePower),
+      blurDepthFalloff: uniform(glassSettings.blurDepthFalloff),
       distortion: uniform(glassSettings.distortion),
       distortionScale: uniform(glassSettings.distortionScale),
       temporalDistortion: uniform(glassSettings.temporalDistortion),

@@ -38,9 +38,6 @@ export function GelatinousCube(props) {
       <group position={[-0.56, 0.38, -0.41]}>
         <mesh geometry={nodes.arrows.geometry} material={materials.weapons_mat} />
         <mesh geometry={nodes.skeleton_1.geometry} material={materials.skele_mat}
-          material-color={'#ffffff'}
-          material-emissive={'#ffffff'}
-          material-emissiveIntensity={0.4}
         />
         <mesh
           geometry={nodes.skeleton_2.geometry}
