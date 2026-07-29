@@ -8,19 +8,19 @@ import { inspectorSettings } from "./inspectorSettings";
 import TransmissionBackdropPass from "./TransmissionBackdropPass";
 import SceneLighting from "./SceneLighting";
 
-const HDR_URL = "/hdri/rainforest_trail_2k.hdr";
+const HDR_URL = "/hdri/dancing_hall_1k.hdr";
 
 export const App = () => (
   <Canvas
     shadows
-    dpr={1.5}
+    dpr={[1, 1.5]}
     camera={{ position: [15, 0, 15], fov: 25 }}
     gl={async (props) => {
       extend(THREE);
       const renderer = new THREE.WebGPURenderer(props);
-      renderer.toneMapping = THREE.ReinhardToneMapping;
-      renderer.toneMappingExposure = 0.7;
-      renderer.alpha = false;
+      renderer.toneMapping = THREE.LinearToneMapping;
+      renderer.toneMappingExposure = 0.8;
+      renderer.alpha = true;
 
       if (import.meta.env.DEV) {
         const { Inspector } =
@@ -40,8 +40,8 @@ export const App = () => (
     }}
   >
     <Suspense fallback={null}>
+      <color attach="background" args={["#B3C8B1"]} />
       <TransmissionBackdropPass />
-      <ambientLight intensity={Math.PI} />
       <SceneLighting />
       <group position={[0, -2.5, 0]}>
         <Center top>
@@ -53,9 +53,9 @@ export const App = () => (
         </mesh>
       </group>
       <Environment
-        background
         files={HDR_URL}
-        backgroundBlurriness={1}
+        background
+        backgroundBlurriness={0.5}
         backgroundIntensity={1}
         environmentIntensity={1}
       />

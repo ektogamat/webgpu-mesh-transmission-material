@@ -97,12 +97,7 @@ function createGetTransmissionSample(backdropTextureNode) {
     const roughnessLod = applyIorToRoughness(roughnessVal, iorVal);
     const lod = log2(screenSize.x).mul(roughnessLod);
     const blurredSample = textureBicubicLevel(sharpSample, lod);
-    const raw = select(roughnessLod.greaterThan(0.001), blurredSample, sharpSample);
-
-    // Backdrop RT is HDR (HalfFloat + env). Mixing raw values into lighting
-    // blows out to white without the post pipeline absorbing the energy.
-    const compressed = raw.rgb.div(raw.rgb.add(1.0));
-    return vec4(compressed, raw.a);
+    return select(roughnessLod.greaterThan(0.001), blurredSample, sharpSample);
   });
 }
 
