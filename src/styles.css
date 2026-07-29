@@ -1,0 +1,251 @@
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rubik:wght@300&display=swap');
+
+html {
+  font-family: 'Inter', sans-serif;
+}
+@supports (font-variation-settings: normal) {
+  html {
+    font-family: 'Inter var', sans-serif;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root,
+#main {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  user-select: none;
+}
+body {
+  background: #839681;
+  font-family: 'Bebas Neue', cursive;
+}
+
+.container {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.site-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 44px 56px;
+  padding-top: max(44px, env(safe-area-inset-top));
+  padding-left: max(56px, env(safe-area-inset-left));
+  pointer-events: all;
+}
+
+.ui-chrome {
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease,
+    visibility 0.25s;
+}
+
+.bottom-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 20px;
+  padding: 48px 56px 64px;
+  padding-bottom: max(64px, calc(48px + env(safe-area-inset-bottom)));
+  padding-left: max(56px, env(safe-area-inset-left));
+  padding-right: max(56px, env(safe-area-inset-right));
+  pointer-events: none;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.45) 55%, rgba(0, 0, 0, 0) 100%);
+}
+
+.bottom-bar-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 14px;
+  max-width: min(90vw, 720px);
+  pointer-events: none;
+}
+
+.bottom-bar-copy h1 {
+  flex-basis: 100%;
+  font-size: clamp(1.85rem, 3.4vw, 3.1rem);
+  letter-spacing: -0.5px;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.82);
+  text-transform: uppercase;
+  margin: 0;
+  width: auto;
+}
+
+.bottom-bar-badge {
+  font-family: 'Rubik', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+
+.bottom-bar-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-family: 'Rubik', sans-serif;
+  font-size: 0.72rem;
+  color: rgba(247, 247, 247, 0.42);
+}
+
+.inspector-toggle {
+  position: absolute;
+  bottom: max(64px, calc(48px + env(safe-area-inset-bottom)));
+  right: max(56px, env(safe-area-inset-right));
+  z-index: 11;
+  pointer-events: all;
+}
+
+button {
+  pointer-events: all;
+}
+
+h3 {
+  font-size: 1.2em;
+  letter-spacing: -0.5px;
+  color: white;
+  margin: 0;
+  text-transform: uppercase;
+  cursor: pointer;
+  pointer-events: all;
+}
+
+header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  width: auto;
+  justify-content: flex-start;
+  padding: 0;
+  align-items: center;
+  pointer-events: all;
+  z-index: 10;
+}
+
+.ctaButton {
+  width: max-content;
+  pointer-events: all;
+  cursor: pointer;
+  padding: 15px 20px;
+  border-radius: 10px;
+  border: 2px solid white;
+  background: white;
+  color: rgb(4, 72, 104);
+  font-size: 0.8em;
+  letter-spacing: 0.1em;
+  font-family: 'Rubik', sans-serif;
+  transition: all 0.8s ease-in-out;
+  margin: 0;
+}
+
+.contact {
+  margin-left: auto;
+  font-size: 0.5em;
+  padding: 9px 20px;
+  width: max-content;
+  border: 1px solid white;
+  margin-top: 0;
+  margin-bottom: 0;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.soundToggle {
+  background: transparent;
+  color: white;
+}
+
+.soundToggle:hover {
+  background: white;
+  color: rgb(4, 72, 104);
+}
+
+.ctaButton:hover {
+  background: black;
+  color: white;
+}
+
+@media only screen and (max-width: 800px) {
+  .site-header {
+    padding: 28px 28px;
+    padding-top: max(28px, env(safe-area-inset-top));
+    padding-left: max(28px, env(safe-area-inset-left));
+  }
+
+  .bottom-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 20px;
+    padding: 32px 28px 48px;
+    padding-bottom: max(48px, calc(32px + env(safe-area-inset-bottom)));
+    padding-left: max(28px, env(safe-area-inset-left));
+    padding-right: max(28px, env(safe-area-inset-right));
+  }
+
+  .bottom-bar-copy {
+    max-width: none;
+  }
+
+  .bottom-bar-copy h1 {
+    font-size: 1.65rem;
+  }
+
+  .inspector-toggle {
+    bottom: max(48px, calc(32px + env(safe-area-inset-bottom)));
+    right: max(28px, env(safe-area-inset-right));
+  }
+
+  .ctaButton {
+    width: max-content;
+    padding: 10px 16px;
+    border-radius: 50px;
+    font-size: 0.72em;
+    letter-spacing: 0.1em;
+    font-family: 'Rubik', sans-serif;
+    transition: all 0.8s ease-in-out;
+  }
+
+  .contact {
+    margin: 0;
+    font-size: 0.55em;
+  }
+}
+
+canvas {
+  touch-action: none;
+}
+
+.three-inspector {
+  z-index: 10000;
+  pointer-events: auto;
+}
