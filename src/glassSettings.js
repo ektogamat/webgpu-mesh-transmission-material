@@ -4,7 +4,7 @@ import * as THREE from "three/webgpu";
 export const glassSettings = {
   color: '#c9ffa1',
   bg: '#839681',
-  dispersion: 10.5,
+  dispersion: 7.5,
   ior: 1.25,
   thickness: 3.5,
   backside: true,
