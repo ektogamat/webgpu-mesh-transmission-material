@@ -3,10 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { uniform } from "three/tsl";
 import { glassSettings, applyGlassSettings } from "../glassSettings";
-import {
-  getTransmissionBackdropTextureNode,
-  ensureTransmissionBackdrop,
-} from "../transmissionBackdrop";
+import { ensureTransmissionBackdrop } from "../transmissionBackdrop";
 import { buildTransmissionBackdropNode } from "./transmissionNodes";
 import TransmissionPhysicalLightingModel from "./TransmissionPhysicalLightingModel";
 
@@ -41,8 +38,10 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
       ior: uniform(glassSettings.ior),
       thickness: uniform(glassSettings.thickness),
       backsideThickness: uniform(glassSettings.backsideThickness),
-      samples: uniform(glassSettings.samples),
       anisotropicBlur: uniform(glassSettings.anisotropicBlur),
+      blurAnglePower: uniform(glassSettings.blurAnglePower),
+      blurDepthFalloff: uniform(glassSettings.blurDepthFalloff),
+      dispersionBlur: uniform(glassSettings.dispersionBlur),
       distortion: uniform(glassSettings.distortion),
       distortionScale: uniform(glassSettings.distortionScale),
       temporalDistortion: uniform(glassSettings.temporalDistortion),
@@ -88,11 +87,8 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
       transmissionUniforms.attenuationDistance;
     material.attenuationColorNode = transmissionUniforms.attenuationColor;
 
-    const backdropTextureNode = getTransmissionBackdropTextureNode();
-    material.transmissionBackdropNode = buildTransmissionBackdropNode(
-      backdropTextureNode,
-      transmissionUniforms,
-    );
+    material.transmissionBackdropNode =
+      buildTransmissionBackdropNode(transmissionUniforms);
 
     const uniforms = {
       uTime,
