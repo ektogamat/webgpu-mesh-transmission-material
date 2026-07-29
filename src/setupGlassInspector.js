@@ -16,8 +16,6 @@ export function setupGlassInspector(inspector) {
   const glass = inspector.createParameters("Glass");
 
   glass.addColor(glassSettings, "color");
-  glass.add(glassSettings, "backgroundMode", ["flat", "hdri"]);
-  glass.addColor(glassSettings, "bg");
   glass.add(glassSettings, "backgroundBlurriness", 0, 1, 0.01);
   glass.add(glassSettings, "backgroundIntensity", 0, 3, 0.01);
   glass.add(glassSettings, "environmentIntensity", 0, 3, 0.01);

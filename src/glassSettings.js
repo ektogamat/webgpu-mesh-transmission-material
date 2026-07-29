@@ -3,8 +3,6 @@ import * as THREE from "three/webgpu";
 
 export const glassSettings = {
   color: '#c9ffa1',
-  backgroundMode: 'flat',
-  bg: '#839681',
   backgroundBlurriness: 1,
   backgroundIntensity: 1,
   environmentIntensity: 1,
