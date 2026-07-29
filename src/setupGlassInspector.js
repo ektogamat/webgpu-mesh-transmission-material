@@ -16,6 +16,11 @@ export function setupGlassInspector(inspector) {
   const glass = inspector.createParameters("Glass");
 
   glass.addColor(glassSettings, "color");
+  glass.add(glassSettings, "backgroundMode", ["flat", "hdri"]);
+  glass.addColor(glassSettings, "bg");
+  glass.add(glassSettings, "backgroundBlurriness", 0, 1, 0.01);
+  glass.add(glassSettings, "backgroundIntensity", 0, 3, 0.01);
+  glass.add(glassSettings, "environmentIntensity", 0, 3, 0.01);
   glass.add(glassSettings, "dispersion", 0, 20, 0.01);
   glass.add(glassSettings, "ior", 1, 2.5, 0.01);
   glass.add(glassSettings, "thickness", 0, 10, 0.1);
@@ -23,7 +28,6 @@ export function setupGlassInspector(inspector) {
   glass.add(glassSettings, "backsideThickness", 0, 10, 0.1);
   glass.add(glassSettings, "transmission", 0, 1, 0.01);
   glass.add(glassSettings, "samples", 6, 16, 1);
-  glass.add(glassSettings, "chromaticAberration", 0, 0.2, 0.001);
   glass.add(glassSettings, "anisotropicBlur", 0, 1, 0.01);
   glass.add(glassSettings, "distortion", 0, 1, 0.01);
   glass.add(glassSettings, "distortionScale", 0, 2, 0.01);

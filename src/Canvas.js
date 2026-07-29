@@ -1,14 +1,76 @@
-import { Suspense } from "react";
-import { Canvas, extend } from "@react-three/fiber";
+import { Suspense, useState } from "react";
+import { Canvas, extend, useFrame, useThree } from "@react-three/fiber";
 import { OrbitControls, Environment, Center } from "@react-three/drei";
 import * as THREE from "three/webgpu";
 import { GelatinousCube } from "./GelatinousCube";
 import { setupGlassInspector } from "./setupGlassInspector";
 import { inspectorSettings } from "./inspectorSettings";
-import TransmissionBackdropPass from "./TransmissionBackdropPass";
+import { glassSettings } from "./glassSettings";
 import SceneLighting from "./SceneLighting";
 
 const HDR_URL = "/hdri/dancing_hall_1k.hdr";
+
+function FlatSceneBackground() {
+  const { scene } = useThree();
+
+  useFrame(() => {
+    if (glassSettings.backgroundMode !== "flat") return;
+
+    if (!(scene.background instanceof THREE.Color)) {
+      scene.background = new THREE.Color(glassSettings.bg);
+    } else {
+      scene.background.set(glassSettings.bg);
+    }
+  });
+
+  return null;
+}
+
+function SceneEnvironment() {
+  const [env, setEnv] = useState(() => ({
+    backgroundMode: glassSettings.backgroundMode,
+    backgroundBlurriness: glassSettings.backgroundBlurriness,
+    backgroundIntensity: glassSettings.backgroundIntensity,
+    environmentIntensity: glassSettings.environmentIntensity,
+  }));
+
+  useFrame(() => {
+    const next = {
+      backgroundMode: glassSettings.backgroundMode,
+      backgroundBlurriness: glassSettings.backgroundBlurriness,
+      backgroundIntensity: glassSettings.backgroundIntensity,
+      environmentIntensity: glassSettings.environmentIntensity,
+    };
+
+    setEnv((prev) => {
+      if (
+        prev.backgroundMode === next.backgroundMode &&
+        prev.backgroundBlurriness === next.backgroundBlurriness &&
+        prev.backgroundIntensity === next.backgroundIntensity &&
+        prev.environmentIntensity === next.environmentIntensity
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  });
+
+  const isHdri = env.backgroundMode === "hdri";
+
+  return (
+    <>
+      <FlatSceneBackground />
+      <Environment
+        key={env.backgroundMode}
+        background={isHdri}
+        files={HDR_URL}
+        backgroundBlurriness={env.backgroundBlurriness}
+        backgroundIntensity={env.backgroundIntensity}
+        environmentIntensity={env.environmentIntensity}
+      />
+    </>
+  );
+}
 
 export const App = () => (
   <Canvas
@@ -39,9 +101,15 @@ export const App = () => (
       return renderer;
     }}
   >
+    <OrbitControls
+      makeDefault
+      minPolarAngle={0}
+      maxPolarAngle={Math.PI / 2}
+      autoRotate
+      autoRotateSpeed={0.05}
+    />
     <Suspense fallback={null}>
-      <color attach="background" args={["#B3C8B1"]} />
-      <TransmissionBackdropPass />
+      <ambientLight intensity={Math.PI} />
       <SceneLighting />
       <group position={[0, -2.5, 0]}>
         <Center top>
@@ -52,20 +120,7 @@ export const App = () => (
           <shadowMaterial transparent opacity={0.35} />
         </mesh>
       </group>
-      <Environment
-        files={HDR_URL}
-        background
-        backgroundBlurriness={0.5}
-        backgroundIntensity={1}
-        environmentIntensity={1}
-      />
+      <SceneEnvironment />
     </Suspense>
-    <OrbitControls
-      makeDefault
-      minPolarAngle={0}
-      maxPolarAngle={Math.PI / 2}
-      autoRotate
-      autoRotateSpeed={0.05}
-    />
   </Canvas>
 );

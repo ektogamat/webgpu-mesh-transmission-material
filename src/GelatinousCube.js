@@ -7,36 +7,16 @@ Source: https://sketchfab.com/3d-models/gelatinous-cube-e08385238f4d4b59b012233a
 Title: Gelatinous Cube
 */
 
-import { useEffect, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
-import { useThree } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import GlassMaterial from "./GlassMaterial/GlassMaterial";
-import {
-  ensureTransmissionBackdrop,
-  enableTransmissionCameraLayer,
-  enableTransmissionObjectLayer,
-} from "./transmissionBackdrop";
 
 export function GelatinousCube(props) {
   const { nodes, materials } = useGLTF("/gelatinous_cube-transformed.glb");
-  const { scene, camera } = useThree();
-  const glassRef = useRef(null);
-
-  useEffect(() => {
-    ensureTransmissionBackdrop(scene, camera);
-    enableTransmissionCameraLayer(camera);
-  }, [scene, camera]);
-
-  useEffect(() => {
-    if (!glassRef.current) return;
-    enableTransmissionObjectLayer(glassRef.current);
-  }, []);
 
   return (
     <group {...props} dispose={null}>
       <mesh
-        ref={glassRef}
         geometry={nodes.cube1.geometry}
         position={[-0.56, 0.38, -0.11]}
       >
