@@ -21,7 +21,6 @@ import {
   and,
   smoothstep,
   screenSize,
-  screenUV,
   textureBicubicLevel,
   cameraPosition,
   cameraViewMatrix,
@@ -181,10 +180,9 @@ function createComputeTransmissionColor(uniforms, sampleTransmissionAtUV) {
         const depthTest = linearDepth(
           viewportDepthTexture(refractionCoords),
         ).sub(depth);
-        const finalUV = depthTest.lessThan(0).select(screenUV, refractionCoords);
         const finalLod = directionalLod(baseLod, angleFactor, depthTest);
 
-        return sampleTransmissionAtUV(finalUV, finalLod).rgb;
+        return sampleTransmissionAtUV(refractionCoords, finalLod).rgb;
       }
 
       const halfSpread = iorVal.sub(1.0).mul(dispersion.mul(0.025));
@@ -225,15 +223,11 @@ function createComputeTransmissionColor(uniforms, sampleTransmissionAtUV) {
 
       const depth = linearDepth();
       const depthTest = linearDepth(viewportDepthTexture(uvG)).sub(depth);
-      const useScreenUV = depthTest.lessThan(0);
-      const finalUvR = useScreenUV.select(screenUV, uvR);
-      const finalUvG = useScreenUV.select(screenUV, uvG);
-      const finalUvB = useScreenUV.select(screenUV, uvB);
       const finalLod = directionalLod(baseLod, angleFactor, depthTest);
 
-      const sampleR = sampleTransmissionAtUV(finalUvR, finalLod).r;
-      const sampleG = sampleTransmissionAtUV(finalUvG, finalLod).g;
-      const sampleB = sampleTransmissionAtUV(finalUvB, finalLod).b;
+      const sampleR = sampleTransmissionAtUV(uvR, finalLod).r;
+      const sampleG = sampleTransmissionAtUV(uvG, finalLod).g;
+      const sampleB = sampleTransmissionAtUV(uvB, finalLod).b;
 
       return vec3(sampleR, sampleG, sampleB);
     },
