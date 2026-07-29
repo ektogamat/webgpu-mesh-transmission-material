@@ -109,7 +109,6 @@ function createRefractSample(getTransmissionSample) {
       roughnessVal,
       iorVal,
       thicknessVal,
-      smearUV,
       position,
       modelMatrix,
       viewMatrix,
@@ -132,7 +131,6 @@ function createRefractSample(getTransmissionSample) {
       refractionCoords.assign(
         vec2(refractionCoords.x, refractionCoords.y.oneMinus()),
       );
-      refractionCoords.addAssign(smearUV);
 
       // Roughness drives mip LOD blur on the backdrop (MTM / physical path)
       return getTransmissionSample(refractionCoords, roughnessVal, iorVal);
@@ -216,11 +214,6 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
         const sampleThickness = thicknessVal.add(
           thicknessSmear.mul(sampleOffset),
         );
-        // UV smear scaled by anisotropicBlur — readable even when modelScale is small
-        const smearUV = vec2(
-          uniforms.anisotropicBlur.mul(sampleOffset).mul(0.04),
-          uniforms.anisotropicBlur.mul(sampleOffset).mul(-0.02),
-        );
 
         const iorR = iorVal;
         const iorG = iorVal.mul(
@@ -238,7 +231,6 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
           roughnessVal,
           iorR,
           sampleThickness,
-          smearUV,
           position,
           modelMatrix,
           viewMatrix,
@@ -251,7 +243,6 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
           roughnessVal,
           iorG,
           sampleThickness,
-          smearUV,
           position,
           modelMatrix,
           viewMatrix,
@@ -264,7 +255,6 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
           roughnessVal,
           iorB,
           sampleThickness,
-          smearUV,
           position,
           modelMatrix,
           viewMatrix,
@@ -293,13 +283,10 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
     const dotNV = n.dot(v).clamp();
     const fab = DFGLUT({ dotNV, roughness: roughnessVal });
     const F = specColor.mul(fab.x).add(specF90.mul(fab.y));
-    const transmittanceFactor = diffuse.r
-      .add(diffuse.g)
-      .add(diffuse.b)
-      .div(3.0);
 
     const rgb = F.oneMinus().mul(attenuatedColor);
-    return vec4(rgb.x, rgb.y, rgb.z, float(1.0).sub(transmittanceFactor));
+    // Opaque backdrop buffer — matches three.js getIBLVolumeRefraction alpha (~1.0)
+    return vec4(rgb.x, rgb.y, rgb.z, float(1.0));
   });
 }
 

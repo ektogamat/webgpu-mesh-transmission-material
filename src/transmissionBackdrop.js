@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
 import { NodeUpdateType } from "three/webgpu";
 import { texture } from "three/tsl";
+import { glassSettings } from "./glassSettings";
 
 export const TRANSMISSION_OBJECT_LAYER = 1;
 
@@ -8,6 +9,11 @@ let backdropTarget = null;
 let backdropTextureNode = null;
 let backdropScene = null;
 let backdropCamera = null;
+const backdropFillColor = new THREE.Color(glassSettings.bg);
+
+export function setTransmissionBackdropColor(hex) {
+  backdropFillColor.set(hex);
+}
 
 export function ensureTransmissionBackdrop(scene, camera, renderer) {
   if (!backdropTarget) {
@@ -55,17 +61,32 @@ export function updateTransmissionBackdrop(renderer) {
   const prevMask = camera.layers.mask;
   const prevTarget = renderer.getRenderTarget();
   const prevAutoClear = renderer.autoClear;
+  const prevBackground = backdropScene.background;
+  const prevToneMapping = renderer.toneMapping;
+  const prevToneMappingExposure = renderer.toneMappingExposure;
 
-  // Layer 0 only — glass meshes live on TRANSMISSION_OBJECT_LAYER
-  camera.layers.set(0);
+  backdropFillColor.set(glassSettings.bg);
 
-  renderer.setRenderTarget(backdropTarget);
-  renderer.autoClear = true;
-  renderer.render(backdropScene, camera);
+  try {
+    // Layer 0 only — glass meshes live on TRANSMISSION_OBJECT_LAYER
+    camera.layers.set(0);
 
-  camera.layers.mask = prevMask;
-  renderer.setRenderTarget(prevTarget);
-  renderer.autoClear = prevAutoClear;
+    // Match MeshTransmissionMaterial: flat fill + linear HDR during FBO capture
+    backdropScene.background = backdropFillColor;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1;
+
+    renderer.setRenderTarget(backdropTarget);
+    renderer.autoClear = true;
+    renderer.render(backdropScene, camera);
+  } finally {
+    backdropScene.background = prevBackground;
+    renderer.toneMapping = prevToneMapping;
+    renderer.toneMappingExposure = prevToneMappingExposure;
+    camera.layers.mask = prevMask;
+    renderer.setRenderTarget(prevTarget);
+    renderer.autoClear = prevAutoClear;
+  }
 }
 
 export function getTransmissionBackdropTextureNode() {

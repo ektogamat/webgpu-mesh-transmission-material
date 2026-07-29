@@ -1,7 +1,7 @@
 export default function SceneLighting() {
   return (
     <directionalLight
-      shadow-mapSize={512}
+      shadow-mapSize={1024}
       shadow-bias={-0.001}
       shadow-normalBias={0.03}
       castShadow

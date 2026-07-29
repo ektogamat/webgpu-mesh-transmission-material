@@ -16,6 +16,7 @@ export function setupGlassInspector(inspector) {
   const glass = inspector.createParameters("Glass");
 
   glass.addColor(glassSettings, "color");
+  glass.addColor(glassSettings, "bg");
   glass.add(glassSettings, "dispersion", 0, 20, 0.01);
   glass.add(glassSettings, "ior", 1, 2.5, 0.01);
   glass.add(glassSettings, "thickness", 0, 10, 0.1);

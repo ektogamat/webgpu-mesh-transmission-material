@@ -13,14 +13,14 @@ const HDR_URL = "/hdri/dancing_hall_1k.hdr";
 export const App = () => (
   <Canvas
     shadows
-    dpr={[1, 1.5]}
+    dpr={1.5}
     camera={{ position: [15, 0, 15], fov: 25 }}
     gl={async (props) => {
       extend(THREE);
       const renderer = new THREE.WebGPURenderer(props);
-      renderer.toneMapping = THREE.LinearToneMapping;
-      renderer.toneMappingExposure = 0.8;
-      renderer.alpha = true;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1;
+      renderer.alpha = false;
 
       if (import.meta.env.DEV) {
         const { Inspector } =
@@ -39,9 +39,17 @@ export const App = () => (
       return renderer;
     }}
   >
+    <OrbitControls
+      makeDefault
+      minPolarAngle={0}
+      maxPolarAngle={Math.PI / 2}
+      autoRotate
+      autoRotateSpeed={0.05}
+    />
     <Suspense fallback={null}>
       <color attach="background" args={["#B3C8B1"]} />
       <TransmissionBackdropPass />
+      <ambientLight intensity={Math.PI} />
       <SceneLighting />
       <group position={[0, -2.5, 0]}>
         <Center top>
@@ -53,19 +61,12 @@ export const App = () => (
         </mesh>
       </group>
       <Environment
+        // background
         files={HDR_URL}
-        background
-        backgroundBlurriness={0.5}
+        backgroundBlurriness={1}
         backgroundIntensity={1}
         environmentIntensity={1}
       />
     </Suspense>
-    <OrbitControls
-      makeDefault
-      minPolarAngle={0}
-      maxPolarAngle={Math.PI / 2}
-      autoRotate
-      autoRotateSpeed={0.05}
-    />
   </Canvas>
 );
