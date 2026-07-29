@@ -34,6 +34,7 @@ import {
   triNoise3D,
   DFGLUT,
   frontFacing,
+  dispersion,
 } from "three/tsl";
 
 const MAX_TRANSMISSION_SAMPLES = 16;
@@ -188,6 +189,12 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
       ),
     );
 
+    // three.js PhysicalLightingModel dispersion — per-channel IOR spread
+    const halfSpread = iorVal.sub(1.0).mul(dispersion.mul(0.025));
+    const iorR = iorVal.sub(halfSpread);
+    const iorG = iorVal;
+    const iorB = iorVal.add(halfSpread);
+
     Loop(
       {
         start: 0,
@@ -213,16 +220,6 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
         const sampleOffset = i.add(randomCoords).div(sampleCount);
         const sampleThickness = thicknessVal.add(
           thicknessSmear.mul(sampleOffset),
-        );
-
-        const iorR = iorVal;
-        const iorG = iorVal.mul(
-          float(1.0).add(uniforms.chromaticAberration.mul(sampleOffset)),
-        );
-        const iorB = iorVal.mul(
-          float(1.0).add(
-            uniforms.chromaticAberration.mul(2.0).mul(sampleOffset),
-          ),
         );
 
         const sampleR = refractSample(

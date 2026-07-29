@@ -4,15 +4,14 @@ import * as THREE from "three/webgpu";
 export const glassSettings = {
   color: '#c9ffa1',
   bg: '#839681',
-  dispersion: 4.1,
-  ior: 1.5,
+  dispersion: 10.5,
+  ior: 1.25,
   thickness: 3.5,
-  backside: false,
+  backside: true,
   backsideThickness: 1.5,
   transmission: 1,
-  samples: 10,
-  chromaticAberration: 0.06,
-  anisotropicBlur: 0.1,
+  samples: 11,
+  anisotropicBlur: 0.47,
   distortion: 0,
   distortionScale: 0.3,
   temporalDistortion: 0.5,
@@ -23,7 +22,7 @@ export const glassSettings = {
   fresnelColor: '#f2f7ff',
 
   roughness: 0.0,
-  metalness: 0.0,
+  metalness: 0.1,
   specularIntensity: 1,
   specularColor: '#ffffff',
   anisotropyRotation: 0,
@@ -59,7 +58,6 @@ export function applyGlassSettings(material, uniforms) {
   const params = uniforms.transmissionParams
 
   uniforms.transmission.value = s.transmission
-  params.chromaticAberration.value = s.chromaticAberration
   params.anisotropicBlur.value = s.anisotropicBlur
   params.samples.value = s.samples
   params.distortion.value = s.distortion
@@ -74,7 +72,7 @@ export function applyGlassSettings(material, uniforms) {
   material.color.set(s.color)
   material.ior = s.ior
   material.thickness = s.thickness
-  material.dispersion = 0
+  material.dispersion = s.dispersion
   material.attenuationDistance = s.attenuationDistance
   material.attenuationColor.set(s.attenuationColor)
   material.envMapIntensity = s.envMapIntensity

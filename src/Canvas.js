@@ -47,7 +47,7 @@ export const App = () => (
       autoRotateSpeed={0.05}
     />
     <Suspense fallback={null}>
-      <color attach="background" args={["#B3C8B1"]} />
+      {/* <color attach="background" args={["#B3C8B1"]} /> */}
       <TransmissionBackdropPass />
       <ambientLight intensity={Math.PI} />
       <SceneLighting />
@@ -61,7 +61,7 @@ export const App = () => (
         </mesh>
       </group>
       <Environment
-        // background
+        background
         files={HDR_URL}
         backgroundBlurriness={1}
         backgroundIntensity={1}

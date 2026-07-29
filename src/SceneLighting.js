@@ -6,7 +6,7 @@ export default function SceneLighting() {
       shadow-normalBias={0.03}
       castShadow
       position={[2.5, 8, -2.5]}
-      intensity={Math.PI}
+      intensity={0.2}
     />
   );
 }

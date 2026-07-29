@@ -60,7 +60,7 @@ export function GelatinousCube(props) {
         <mesh geometry={nodes.skeleton_1.geometry} material={materials.skele_mat}
           material-color={'#ffffff'}
           material-emissive={'#ffffff'}
-          material-emissiveIntensity={0.4}
+          material-emissiveIntensity={0.2}
         />
         <mesh
           geometry={nodes.skeleton_2.geometry}
