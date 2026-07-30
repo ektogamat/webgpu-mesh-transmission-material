@@ -8,14 +8,9 @@ Title: Model 52A - Kemps Ridley Sea Turtle (no ID)
 
 import { useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
-import {
-  Float,
-  Instance,
-  Instances,
-  useAnimations,
-  useGLTF,
-} from "@react-three/drei";
+import { Float, useAnimations, useGLTF } from "@react-three/drei";
 import GlassMaterial from "./GlassMaterial/GlassMaterial";
+import TransmissionBubbles from "./TransmissionBubbles";
 import * as THREE from "three/webgpu";
 
 const SHAPES_URL = "/aquarium-shapes-transformed.glb";
@@ -25,23 +20,6 @@ const TURTLE_URL = "/aquarium-turtle-transformed.glb";
 // multiplier only sets the overall size, so the baked bevel scales with it.
 const CONTAINER_SIZE = 7;
 const CONTAINER_SCALE = [0.9 * CONTAINER_SIZE, 0.8 * CONTAINER_SIZE, CONTAINER_SIZE];
-
-const SPHERES = [
-  [0.6, "orange", 0.05, [-2.8, -1.2, -1]],
-  [0.5, "hotpink", 0.1, [-1.8, 2, -2]],
-  [0.75, "aquamarine", 0.2, [2.6, -2.2, 2]],
-  [0.65, "lightblue", 0.3, [-2.4, -1.8, -3]],
-  [0.8, "pink", 0.3, [-1.2, 1.8, -4]],
-  [0.55, "skyblue", 0.3, [2.4, 1.4, -3]],
-];
-
-function FloatingSphere({ position, scale, speed, color }) {
-  return (
-    <Float rotationIntensity={8} floatIntensity={2} speed={speed}>
-      <Instance position={position} scale={scale} color={color} />
-    </Float>
-  );
-}
 
 function Turtle(props) {
   const { scene, animations } = useGLTF(TURTLE_URL);
@@ -103,19 +81,7 @@ export function Aquarium(props) {
         />
       </Float>
 
-      <Instances renderOrder={-1000}>
-        <sphereGeometry args={[1, 32, 32]} />
-        <meshBasicMaterial depthTest={false} />
-        {SPHERES.map(([scale, color, speed, position], index) => (
-          <FloatingSphere
-            key={`${color}-${index}`}
-            scale={scale}
-            color={color}
-            speed={speed}
-            position={position}
-          />
-        ))}
-      </Instances>
+      <TransmissionBubbles sceneKey="aquarium" />
     </group>
   );
 }

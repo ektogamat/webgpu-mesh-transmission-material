@@ -1,4 +1,5 @@
 import { glassSettings, glassDefaults } from "./glassSettings";
+import { bubbleSettings, bubbleDefaults } from "./bubbleSettings";
 
 // Aquarium values mirror the MeshTransmissionMaterial props of
 // https://github.com/pmndrs/examples/tree/main/demos/aquarium
@@ -25,6 +26,30 @@ export const SCENE_PRESETS = {
       far: 30,
     },
     glass: {},
+    bubbles: {
+      count: 96,
+      emitters: [
+        [-1.4, -1.35],
+        [1.4, -1.2],
+        [-1.3, 1.3],
+        [1.3, 1.2],
+        [0, 0.8],
+      ],
+      bottomY: 0.25,
+      topY: 4.8,
+      sizeMin: 0.01,
+      sizeMax: 0.08,
+      speedMin: 0.11,
+      speedMax: 0.25,
+      spreadMin: 0.08,
+      spreadMax: 0.28,
+      wobble: 1,
+      rimPower: 0.05,
+      rimAlpha: 0.1,
+      baseAlpha: 0.09,
+      specIntensity: 0.1,
+      lightDir: [2.5, 8, -2.5],
+    },
   },
 
   aquarium: {
@@ -32,7 +57,7 @@ export const SCENE_PRESETS = {
     title: "Kemp's Ridley Aquarium",
     // Pulled further back than the upstream [30, 0, -3] because the container
     // is larger here, and raised so the ground shadow stays in frame.
-    camera: { position: [30, 0, 35], fov: 45, near: 1, far: 140 },
+    camera: { position: [70, 0, 35], fov: 45, near: 1, far: 140 },
     solidBackground: "#c6e5db",
     backgroundBlurriness: 1,
     ground: { y: -5.8, size: 160, opacity: 0.5, color: "#3f6f86" },
@@ -57,6 +82,7 @@ export const SCENE_PRESETS = {
       backsideThickness: 0,
       samples: 6,
       dispersion: 2,
+      backsideResolutionScale: 0.75,
       anisotropicBlur: 0.1,
       distortion: 0.18,
       distortionScale: 0.04,
@@ -76,6 +102,31 @@ export const SCENE_PRESETS = {
       iridescenceThicknessMax: 1400,
       sheen: 0,
     },
+    bubbles: {
+      count: 172,
+      emitters: [
+        [-2.5, -2.4],
+        [2.5, -2.4],
+        [-2.5, 2.3],
+        [2.5, 2.3],
+        [-2.6, 1.0],
+        [2.6, 1.0],
+      ],
+      bottomY: -4,
+      topY: 4,
+      sizeMin: 0.06,
+      sizeMax: 0.15,
+      speedMin: 0.11,
+      speedMax: 0.25,
+      spreadMin: 0.89,
+      spreadMax: 1.5,
+      wobble: 1,
+      rimPower: 0.5,
+      rimAlpha: 1.5,
+      baseAlpha: 0.19,
+      specIntensity: 1,
+      lightDir: [-5, 20, 9],
+    },
   },
 };
 
@@ -84,5 +135,6 @@ export const DEFAULT_SCENE = "gelatinousCube";
 export function applyScenePreset(scene) {
   const preset = SCENE_PRESETS[scene] ?? SCENE_PRESETS[DEFAULT_SCENE];
   Object.assign(glassSettings, glassDefaults, preset.glass);
+  Object.assign(bubbleSettings, bubbleDefaults, preset.bubbles);
   return preset;
 }

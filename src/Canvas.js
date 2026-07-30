@@ -4,9 +4,9 @@ import { OrbitControls, Environment, Center } from "@react-three/drei";
 import * as THREE from "three/webgpu";
 import { GelatinousCube } from "./GelatinousCube";
 import { Aquarium } from "./Aquarium";
+import TransmissionBubbles from "./TransmissionBubbles";
 import { inspectorSettings } from "./inspectorSettings";
 import SceneLighting from "./SceneLighting";
-import DevPerfHud from "./devPerfHud";
 import { enableInspector } from "./devSettings";
 import { SCENE_PRESETS, DEFAULT_SCENE } from "./scenePresets";
 
@@ -49,13 +49,12 @@ export const App = ({ scene = DEFAULT_SCENE }) => {
   return (
     <Canvas
       shadows
-      dpr={1.5}
+      dpr={[1, 1.5]}
       camera={preset.camera}
       gl={async (props) => {
         extend(THREE);
         const renderer = new THREE.WebGPURenderer({
           ...props,
-          trackTimestamp: import.meta.env.DEV,
         });
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1;
@@ -79,7 +78,7 @@ export const App = ({ scene = DEFAULT_SCENE }) => {
         key={scene}
         makeDefault
         minPolarAngle={0}
-        minDistance={17}
+        minDistance={15}
         maxDistance={30}
         dampingFactor={0.1}
         maxPolarAngle={Math.PI / 2}
@@ -87,7 +86,6 @@ export const App = ({ scene = DEFAULT_SCENE }) => {
         autoRotateSpeed={0.05}
       />
       <Suspense fallback={null}>
-        <DevPerfHud />
         {preset.solidBackground && (
           <SceneBackground color={preset.solidBackground} />
         )}
@@ -101,6 +99,7 @@ export const App = ({ scene = DEFAULT_SCENE }) => {
             <Center top>
               <GelatinousCube />
             </Center>
+            <TransmissionBubbles sceneKey={scene} />
           </group>
         )}
 

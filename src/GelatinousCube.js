@@ -7,7 +7,7 @@ Source: https://sketchfab.com/3d-models/gelatinous-cube-e08385238f4d4b59b012233a
 Title: Gelatinous Cube
 */
 
-import { useGLTF } from "@react-three/drei";
+import { Float, useGLTF } from "@react-three/drei";
 import * as THREE from "three/webgpu";
 import GlassMaterial from "./GlassMaterial/GlassMaterial";
 
@@ -30,13 +30,10 @@ export function GelatinousCube(props) {
         material-side={THREE.FrontSide}
         position={[-0.56, 0.38, -0.11]}
       />
-      <mesh
-        geometry={nodes.bubbles.geometry}
-        material={materials.cube_bubbles_mat}
-        position={[-0.56, 0.38, -0.11]}
-      />
+
       <group position={[-0.56, 0.38, -0.41]}>
         <mesh geometry={nodes.arrows.geometry} material={materials.weapons_mat} />
+      <Float>
         <mesh geometry={nodes.skeleton_1.geometry} material={materials.skele_mat}
           material-color={'#ffffff'}
           material-emissive={'#ffffff'}
@@ -47,7 +44,9 @@ export function GelatinousCube(props) {
           material={materials.weapons_mat}
           material-side={THREE.FrontSide}
         />
+      </Float>
       </group>
+
     </group>
   );
 }

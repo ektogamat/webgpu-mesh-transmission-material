@@ -6,6 +6,9 @@ import { glassSettings } from "./glassSettings";
 const managers = new WeakMap();
 const backdropFillColor = new THREE.Color(glassSettings.bg);
 
+/** Layer used for geometry that should only appear in the transmission backdrop. */
+export const TRANSMISSION_BACKDROP_LAYER = 1;
+
 const TARGET_OPTIONS = {
   type: THREE.HalfFloatType,
   minFilter: THREE.LinearMipmapLinearFilter,
@@ -192,6 +195,7 @@ class TransmissionBackdropManager {
     const prevBackground = this.scene.background;
     const prevToneMapping = renderer.toneMapping;
     const prevToneMappingExposure = renderer.toneMappingExposure;
+    const prevLayerMask = this.camera.layers.mask;
 
     backdropFillColor.set(glassSettings.bg);
 
@@ -209,6 +213,7 @@ class TransmissionBackdropManager {
       renderer.toneMappingExposure = 1;
 
       // Pass 1: scene without glass -> cleanTarget
+      this.camera.layers.enable(TRANSMISSION_BACKDROP_LAYER);
       renderer.setRenderTarget(this.cleanTarget);
       renderer.autoClear = true;
       renderer.render(this.scene, this.camera);
@@ -251,6 +256,8 @@ class TransmissionBackdropManager {
         this.backdropTextureNode.value = this.cleanTarget.texture;
       }
     } finally {
+      this.camera.layers.mask = prevLayerMask;
+
       for (const mesh of hiddenMeshes) {
         mesh.visible = true;
       }
