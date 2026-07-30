@@ -1,4 +1,4 @@
-// Tweaked live in dev via Inspector → Parameters → Glass, or `__glassSettings` in the console.
+// Tweaked live in dev via the WebGPU Glass Config panel, or `__glassSettings` in the console.
 import * as THREE from "three/webgpu";
 
 const defaults = {
@@ -10,7 +10,7 @@ const defaults = {
   backside: true,
   backsideThickness: 1.5,
   transmission: 1,
-  samples: 16,
+  samples: 8,
   anisotropicBlur: 0.47,
   backdropResolutionScale: 0.75,
   backsideResolutionScale: 0.5,
@@ -30,13 +30,13 @@ const defaults = {
   specularColor: '#ffffff',
   anisotropyRotation: 0,
 
-  clearcoat: 1,
+  clearcoat: 0.2,
   clearcoatRoughness: 0.0,
 
   anisotropy: 0.1,
 
-  iridescence: 0,
-  iridescenceIOR: 1.36,
+  iridescence: 1,
+  iridescenceIOR: 1.14,
   iridescenceThicknessMin: 0,
   iridescenceThicknessMax: 1000,
 
@@ -48,6 +48,28 @@ const defaults = {
 export const glassDefaults = Object.freeze({ ...defaults })
 
 export const glassSettings = { ...defaults }
+
+const subscribers = new Set()
+let version = 0
+
+export function getGlassSettingsVersion() {
+  return version
+}
+
+export function subscribeGlassSettings(callback) {
+  subscribers.add(callback)
+  return () => subscribers.delete(callback)
+}
+
+export function notifyGlassSettings() {
+  version += 1
+  subscribers.forEach((cb) => cb())
+}
+
+export function setGlassSetting(key, value) {
+  glassSettings[key] = value
+  notifyGlassSettings()
+}
 
 Object.defineProperty(glassSettings, 'internalBlur', {
   get() {

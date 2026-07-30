@@ -1,5 +1,3 @@
-import { useEffect, useState } from "react";
-import { inspectorSettings } from "./inspectorSettings";
 import { SCENE_PRESETS } from "./scenePresets";
 
 const SCENES = Object.entries(SCENE_PRESETS).map(([id, preset]) => ({
@@ -8,37 +6,6 @@ const SCENES = Object.entries(SCENE_PRESETS).map(([id, preset]) => ({
 }));
 
 export default function Overlay({ scene, onSceneChange }) {
-  const [inspectorVisible, setInspectorVisible] = useState(false);
-  const [inspectorLoading, setInspectorLoading] = useState(false);
-  const isDev = import.meta.env.DEV;
-
-  useEffect(() => {
-    if (!isDev) return;
-
-    const syncInspector = () => {
-      setInspectorVisible((prev) =>
-        prev === inspectorSettings.visible ? prev : inspectorSettings.visible,
-      );
-      setInspectorLoading((prev) =>
-        prev === inspectorSettings.loading ? prev : inspectorSettings.loading,
-      );
-    };
-
-    const id = window.setInterval(syncInspector, 200);
-    return () => window.clearInterval(id);
-  }, [isDev]);
-
-  const toggleInspector = async () => {
-    setInspectorLoading(true);
-
-    try {
-      await inspectorSettings.toggle();
-      setInspectorVisible(inspectorSettings.visible);
-    } finally {
-      setInspectorLoading(inspectorSettings.loading);
-    }
-  };
-
   return (
     <div className="container">
       <header className="site-header ui-chrome">
@@ -82,23 +49,6 @@ export default function Overlay({ scene, onSceneChange }) {
           ))}
         </div>
       </div>
-
-      {isDev && (
-        <button
-          className="ctaButton contact soundToggle inspector-toggle ui-chrome"
-          onClick={() => {
-            void toggleInspector();
-          }}
-          type="button"
-          disabled={inspectorLoading}
-        >
-          {inspectorLoading
-            ? "LOADING INSPECTOR..."
-            : inspectorVisible
-              ? "HIDE INSPECTOR"
-              : "SHOW INSPECTOR"}
-        </button>
-      )}
     </div>
   );
 }

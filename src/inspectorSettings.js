@@ -1,4 +1,4 @@
-import { setupGlassInspector } from "./setupGlassInspector";
+import { setupBubbleInspector } from "./setupBubbleInspector";
 
 let rendererRef = null;
 let inspectorRef = null;
@@ -23,7 +23,7 @@ export const inspectorSettings = {
       const inspector = new Inspector();
       rendererRef.inspector = inspector;
       inspector.init();
-      setupGlassInspector(inspector);
+      setupBubbleInspector(inspector);
       inspectorRef = inspector;
       globalThis.__inspector = inspector;
       return inspector;

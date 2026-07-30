@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./styles.css";
 import { App as Canvas } from "./Canvas";
 import Overlay from "./Overlay";
+import { GlassPanel } from "./glass-panel/GlassPanel";
 import { applyScenePreset, DEFAULT_SCENE } from "./scenePresets";
 
 // Applied before mount so the glass material compiles with the right preset.
@@ -21,6 +22,7 @@ function App() {
     <>
       <Canvas scene={scene} />
       <Overlay scene={scene} onSceneChange={changeScene} />
+      {import.meta.env.DEV && <GlassPanel />}
     </>
   );
 }

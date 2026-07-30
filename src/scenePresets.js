@@ -1,4 +1,4 @@
-import { glassSettings, glassDefaults } from "./glassSettings";
+import { glassSettings, glassDefaults, notifyGlassSettings } from "./glassSettings";
 import { bubbleSettings, bubbleDefaults } from "./bubbleSettings";
 
 // Aquarium values mirror the MeshTransmissionMaterial props of
@@ -80,7 +80,7 @@ export const SCENE_PRESETS = {
       thickness: 3,
       backside: true,
       backsideThickness: 0,
-      samples: 6,
+      samples: 8,
       dispersion: 2,
       backsideResolutionScale: 0.75,
       anisotropicBlur: 0.1,
@@ -136,5 +136,6 @@ export function applyScenePreset(scene) {
   const preset = SCENE_PRESETS[scene] ?? SCENE_PRESETS[DEFAULT_SCENE];
   Object.assign(glassSettings, glassDefaults, preset.glass);
   Object.assign(bubbleSettings, bubbleDefaults, preset.bubbles);
+  notifyGlassSettings();
   return preset;
 }
