@@ -18,6 +18,7 @@ import {
   select,
   div,
   rand,
+  screenCoordinate,
   screenSize,
   cameraPosition,
   cameraViewMatrix,
@@ -174,7 +175,9 @@ export function createMtmVolumeRefraction(
 
     const transmissionAccum = vec3(0.0).toVar();
     const runningSeed = float(0.0).toVar();
-    const randomCoords = rand(runningSeed);
+    const fragRand = (seed) =>
+      rand(vec2(screenCoordinate.x.add(seed), screenCoordinate.y));
+    const randomCoords = fragRand(runningSeed);
     runningSeed.addAssign(1.0);
 
     const thicknessSmear = thicknessVal.mul(
@@ -210,10 +213,10 @@ export function createMtmVolumeRefraction(
         condition: "<",
       },
       ({ i }) => {
-        const jx = rand(runningSeed.addAssign(1.0)).sub(0.5);
-        const jy = rand(runningSeed.addAssign(1.0)).sub(0.5);
-        const jz = rand(runningSeed.addAssign(1.0)).sub(0.5);
-        const jlen = pow(rand(runningSeed.addAssign(1.0)), 0.33);
+        const jx = fragRand(runningSeed.addAssign(1.0)).sub(0.5);
+        const jy = fragRand(runningSeed.addAssign(1.0)).sub(0.5);
+        const jz = fragRand(runningSeed.addAssign(1.0)).sub(0.5);
+        const jlen = pow(fragRand(runningSeed.addAssign(1.0)), 0.33);
         const jitter = normalize(vec3(jx, jy, jz)).mul(jlen);
 
         const sampleNorm = normalize(
