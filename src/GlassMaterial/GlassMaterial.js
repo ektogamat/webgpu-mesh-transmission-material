@@ -80,9 +80,11 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
       sheenColor: new THREE.Color(glassSettings.sheenColor),
       anisotropy: glassSettings.anisotropy,
       anisotropyRotation: glassSettings.anisotropyRotation,
-      side: glassSettings.backside ? THREE.DoubleSide : THREE.FrontSide,
+      side: THREE.FrontSide,
+      forceSinglePass: glassSettings.forceSinglePass,
     });
 
+    nextMaterial.transmissionUniforms = transmissionUniforms;
     nextMaterial.transmissionNode = uTransmission;
     nextMaterial.thicknessNode = transmissionUniforms.thickness;
     nextMaterial.iorNode = transmissionUniforms.ior;

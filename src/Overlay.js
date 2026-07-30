@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 import { inspectorSettings } from "./inspectorSettings";
+import { SCENE_PRESETS } from "./scenePresets";
 
-export default function Overlay() {
+const SCENES = Object.entries(SCENE_PRESETS).map(([id, preset]) => ({
+  id,
+  label: preset.label,
+}));
+
+export default function Overlay({ scene, onSceneChange }) {
   const [inspectorVisible, setInspectorVisible] = useState(false);
   const [inspectorLoading, setInspectorLoading] = useState(false);
   const isDev = import.meta.env.DEV;
@@ -58,9 +64,22 @@ export default function Overlay() {
 
       <div className="bottom-bar ui-chrome">
         <div className="bottom-bar-copy">
-          <h1>Gelatinous Cube</h1>
-          <span className="bottom-bar-badge">WebGPU Glass Transmission</span>
-          <p className="bottom-bar-hint">Drag to orbit · auto-rotate enabled</p>
+          <h1>WEGPU GLASS MATERIAL</h1>
+          <span className="bottom-bar-badge">MESH TRANSMISSION MATERIAL</span>
+        </div>
+        <div className="scene-switcher" aria-label="Choose scene">
+          {SCENES.map(({ id, label }) => (
+            <button
+              key={id}
+              className="scene-switcher-button"
+              data-active={scene === id}
+              aria-pressed={scene === id}
+              onClick={() => onSceneChange(id)}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 

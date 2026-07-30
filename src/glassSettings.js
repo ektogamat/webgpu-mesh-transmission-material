@@ -1,7 +1,7 @@
 // Tweaked live in dev via Inspector → Parameters → Glass, or `__glassSettings` in the console.
 import * as THREE from "three/webgpu";
 
-export const glassSettings = {
+const defaults = {
   color: '#c9ffa1',
   bg: '#839681',
   dispersion: 10.5,
@@ -10,9 +10,11 @@ export const glassSettings = {
   backside: true,
   backsideThickness: 1.5,
   transmission: 1,
-  samples: 11,
+  samples: 10,
   anisotropicBlur: 0.47,
   backdropResolutionScale: 0.75,
+  backsideResolutionScale: 0.5,
+  forceSinglePass: false,
   distortion: 0,
   distortionScale: 0.3,
   temporalDistortion: 0.5,
@@ -42,6 +44,10 @@ export const glassSettings = {
   sheenRoughness: 0.29,
   sheenColor: '#ffffff',
 }
+
+export const glassDefaults = Object.freeze({ ...defaults })
+
+export const glassSettings = { ...defaults }
 
 Object.defineProperty(glassSettings, 'internalBlur', {
   get() {
@@ -94,7 +100,8 @@ export function applyGlassSettings(material, uniforms) {
   material.sheenColor.set(s.sheenColor)
   material.anisotropy = s.anisotropy
   material.anisotropyRotation = s.anisotropyRotation
-  material.side = s.backside ? THREE.DoubleSide : THREE.FrontSide
+  material.side = THREE.FrontSide
+  material.forceSinglePass = s.forceSinglePass
 }
 
 if (import.meta.env.DEV) {

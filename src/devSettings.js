@@ -1,4 +1,4 @@
 const params = new URLSearchParams(globalThis.location?.search ?? "");
 
-/** Auto-open Inspector on load when `?inspector=1` is present. */
+/** Enable three.js Inspector via `?inspector=1` (off by default in dev). */
 export const enableInspector = params.get("inspector") === "1";

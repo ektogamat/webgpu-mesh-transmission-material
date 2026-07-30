@@ -32,7 +32,6 @@ import {
   roughness,
   triNoise3D,
   DFGLUT,
-  frontFacing,
   dispersion,
 } from "three/tsl";
 
@@ -93,6 +92,9 @@ const volumeAttenuation = Fn(
 
 function createGetTransmissionSample(backdropTextureNode) {
   return Fn(([fragCoord, roughnessVal, iorVal]) => {
+    // A single hardware trilinear tap instead of a bicubic reconstruction:
+    // select() would evaluate both branches, so the bicubic cost was paid on
+    // every sample even at roughness 0, where its result was discarded.
     const roughnessLod = applyIorToRoughness(roughnessVal, iorVal);
     const lod = log2(screenSize.x).mul(roughnessLod);
     return backdropTextureNode.sample(fragCoord).level(lod);
@@ -141,6 +143,9 @@ export function createMtmVolumeRefraction(
   uniforms,
   requestedSamples = 10,
 ) {
+  // Baked into the loop bounds so unused iterations are not executed at all.
+  // The uniform variant always ran MAX_TRANSMISSION_SAMPLES times and masked
+  // the surplus with a multiply.
   const samples = Math.min(
     MAX_TRANSMISSION_SAMPLES,
     Math.max(1, Math.round(requestedSamples)),
@@ -162,11 +167,7 @@ export function createMtmVolumeRefraction(
     const viewMatrix = cameraViewMatrix;
     const projMatrix = cameraProjectionMatrix;
     const iorVal = uniforms.ior;
-    const thicknessVal = select(
-      frontFacing,
-      uniforms.thickness,
-      uniforms.backsideThickness,
-    );
+    const thicknessVal = uniforms.thickness;
     const attColor = uniforms.attenuationColor;
     const attDistance = uniforms.attenuationDistance;
     const sampleCount = float(samples);

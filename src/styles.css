@@ -29,6 +29,23 @@ body {
   font-family: 'Bebas Neue', cursive;
 }
 
+.dev-perf-hud {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 1000;
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #e8ffe8;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
 .container {
   position: fixed;
   inset: 0;
@@ -68,7 +85,7 @@ body {
   padding-left: max(56px, env(safe-area-inset-left));
   padding-right: max(56px, env(safe-area-inset-right));
   pointer-events: none;
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.45) 55%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0.3) 25%, rgba(0, 0, 0, 0) 100%);
 }
 
 .bottom-bar-copy {
@@ -80,12 +97,48 @@ body {
   pointer-events: none;
 }
 
+.scene-switcher {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(8, 18, 20, 0.42);
+  backdrop-filter: blur(12px);
+  pointer-events: all;
+}
+
+.scene-switcher-button {
+  padding: 9px 15px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  font-family: 'Rubik', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.scene-switcher-button:hover {
+  color: white;
+}
+
+.scene-switcher-button[data-active='true'] {
+  color: rgb(4, 72, 104);
+  background: white;
+}
+
 .bottom-bar-copy h1 {
   flex-basis: 100%;
   font-size: clamp(1.85rem, 3.4vw, 3.1rem);
   letter-spacing: -0.5px;
   line-height: 1;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(0, 0, 0, 0.82);
   text-transform: uppercase;
   margin: 0;
   width: auto;
@@ -96,8 +149,8 @@ body {
   font-size: 0.62rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(0, 0, 0, 0.423);
   border-radius: 999px;
   padding: 5px 10px;
   white-space: nowrap;
@@ -218,6 +271,11 @@ header {
 
   .bottom-bar-copy h1 {
     font-size: 1.65rem;
+  }
+
+  .scene-switcher-button {
+    padding: 8px 12px;
+    font-size: 0.55rem;
   }
 
   .inspector-toggle {

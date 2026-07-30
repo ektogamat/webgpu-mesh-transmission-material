@@ -6,14 +6,45 @@ import { glassSettings } from "./glassSettings";
 const managers = new WeakMap();
 const backdropFillColor = new THREE.Color(glassSettings.bg);
 
-function getBackdropDimensions(renderer) {
+const TARGET_OPTIONS = {
+  type: THREE.HalfFloatType,
+  minFilter: THREE.LinearMipmapLinearFilter,
+  magFilter: THREE.LinearFilter,
+  generateMipmaps: true,
+};
+
+function getDrawingBufferSize(renderer) {
   const size = new THREE.Vector2();
   renderer.getDrawingBufferSize(size);
-  const scale = glassSettings.backdropResolutionScale ?? 1;
+  return size;
+}
+
+function getScaledDimensions(renderer, scale) {
+  const size = getDrawingBufferSize(renderer);
   return {
     width: Math.max(1, Math.round(size.x * scale)),
     height: Math.max(1, Math.round(size.y * scale)),
   };
+}
+
+function getBackdropDimensions(renderer) {
+  return getScaledDimensions(
+    renderer,
+    glassSettings.backdropResolutionScale ?? 1,
+  );
+}
+
+function getCleanDimensions(renderer) {
+  const scale = glassSettings.backside
+    ? (glassSettings.backsideResolutionScale ?? 0.5)
+    : (glassSettings.backdropResolutionScale ?? 1);
+  return getScaledDimensions(renderer, scale);
+}
+
+function createBackdropTarget(width, height, name) {
+  const target = new THREE.RenderTarget(width, height, TARGET_OPTIONS);
+  target.texture.name = name;
+  return target;
 }
 
 function meshUsesGlassMaterial(mesh, materials) {
@@ -33,7 +64,8 @@ class TransmissionBackdropManager {
     this.materials = new Set();
     this.scene = null;
     this.camera = null;
-    this.backdropTarget = null;
+    this.cleanTarget = null;
+    this.backsideTarget = null;
     this.backdropTextureNode = null;
     this.lastCaptureTick = -1;
   }
@@ -55,20 +87,73 @@ class TransmissionBackdropManager {
   }
 
   ensureResources() {
-    if (this.backdropTarget) return;
+    if (!this.cleanTarget) {
+      const { width, height } = getCleanDimensions(this.renderer);
+      this.cleanTarget = createBackdropTarget(
+        width,
+        height,
+        "TransmissionBackdropClean",
+      );
+    }
 
-    const { width, height } = getBackdropDimensions(this.renderer);
+    if (glassSettings.backside && !this.backsideTarget) {
+      const { width, height } = getBackdropDimensions(this.renderer);
+      this.backsideTarget = createBackdropTarget(
+        width,
+        height,
+        "TransmissionBackdropBackside",
+      );
+    }
 
-    this.backdropTarget = new THREE.RenderTarget(width, height, {
-      type: THREE.HalfFloatType,
-      minFilter: THREE.LinearMipmapLinearFilter,
-      magFilter: THREE.LinearFilter,
-      generateMipmaps: true,
-    });
-    this.backdropTarget.texture.name = "TransmissionBackdrop";
+    if (!this.backsideTarget && this.backdropTextureNode) {
+      this.backdropTextureNode.value = this.cleanTarget.texture;
+    }
 
-    this.backdropTextureNode = texture(this.backdropTarget.texture);
-    this.backdropTextureNode.updateBeforeType = NodeUpdateType.NONE;
+    if (!this.backdropTextureNode) {
+      this.backdropTextureNode = texture(
+        (this.backsideTarget ?? this.cleanTarget).texture,
+      );
+      this.backdropTextureNode.updateBeforeType = NodeUpdateType.NONE;
+    }
+  }
+
+  resizeTargets() {
+    const cleanSize = getCleanDimensions(this.renderer);
+    if (
+      this.cleanTarget &&
+      (this.cleanTarget.width !== cleanSize.width ||
+        this.cleanTarget.height !== cleanSize.height)
+    ) {
+      this.cleanTarget.setSize(cleanSize.width, cleanSize.height);
+    }
+
+    if (glassSettings.backside) {
+      if (!this.backsideTarget) {
+        const { width, height } = getBackdropDimensions(this.renderer);
+        this.backsideTarget = createBackdropTarget(
+          width,
+          height,
+          "TransmissionBackdropBackside",
+        );
+        if (this.backdropTextureNode) {
+          this.backdropTextureNode.value = this.backsideTarget.texture;
+        }
+      } else {
+        const backsideSize = getBackdropDimensions(this.renderer);
+        if (
+          this.backsideTarget.width !== backsideSize.width ||
+          this.backsideTarget.height !== backsideSize.height
+        ) {
+          this.backsideTarget.setSize(backsideSize.width, backsideSize.height);
+        }
+      }
+    } else if (this.backsideTarget) {
+      this.backsideTarget.dispose();
+      this.backsideTarget = null;
+      if (this.backdropTextureNode && this.cleanTarget) {
+        this.backdropTextureNode.value = this.cleanTarget.texture;
+      }
+    }
   }
 
   getTextureNode() {
@@ -77,8 +162,20 @@ class TransmissionBackdropManager {
   }
 
   getSize() {
-    if (!this.backdropTarget) return null;
-    return { width: this.backdropTarget.width, height: this.backdropTarget.height };
+    if (!this.cleanTarget) return null;
+    return {
+      clean: {
+        width: this.cleanTarget.width,
+        height: this.cleanTarget.height,
+      },
+      backside: this.backsideTarget
+        ? {
+            width: this.backsideTarget.width,
+            height: this.backsideTarget.height,
+          }
+        : null,
+      backsidePass: glassSettings.backside && this.backsideTarget != null,
+    };
   }
 
   capture(frameTick) {
@@ -87,19 +184,7 @@ class TransmissionBackdropManager {
 
     this.lastCaptureTick = frameTick;
     this.ensureResources();
-
-    const { width, height } = getBackdropDimensions(this.renderer);
-    if (this.backdropTarget.width !== width || this.backdropTarget.height !== height) {
-      this.backdropTarget.setSize(width, height);
-    }
-
-    const hiddenMeshes = [];
-    this.scene.traverse((object) => {
-      if (meshUsesGlassMaterial(object, this.materials) && object.visible) {
-        hiddenMeshes.push(object);
-        object.visible = false;
-      }
-    });
+    this.resizeTargets();
 
     const renderer = this.renderer;
     const prevTarget = renderer.getRenderTarget();
@@ -110,14 +195,61 @@ class TransmissionBackdropManager {
 
     backdropFillColor.set(glassSettings.bg);
 
+    const hiddenMeshes = [];
+    this.scene.traverse((object) => {
+      if (meshUsesGlassMaterial(object, this.materials) && object.visible) {
+        hiddenMeshes.push(object);
+        object.visible = false;
+      }
+    });
+
     try {
       this.scene.background = backdropFillColor;
       renderer.toneMapping = THREE.NoToneMapping;
       renderer.toneMappingExposure = 1;
 
-      renderer.setRenderTarget(this.backdropTarget);
+      // Pass 1: scene without glass -> cleanTarget
+      renderer.setRenderTarget(this.cleanTarget);
       renderer.autoClear = true;
       renderer.render(this.scene, this.camera);
+
+      for (const mesh of hiddenMeshes) {
+        mesh.visible = true;
+      }
+
+      if (glassSettings.backside && this.backsideTarget) {
+        // Pass 2: back faces refract cleanTarget -> backsideTarget
+        this.backdropTextureNode.value = this.cleanTarget.texture;
+
+        const materialStates = [];
+        for (const material of this.materials) {
+          const uniforms = material.transmissionUniforms;
+          materialStates.push({
+            material,
+            thickness: uniforms?.thickness?.value ?? glassSettings.thickness,
+          });
+          material.side = THREE.BackSide;
+          if (uniforms?.thickness) {
+            uniforms.thickness.value = glassSettings.backsideThickness;
+          }
+        }
+
+        renderer.setRenderTarget(this.backsideTarget);
+        renderer.autoClear = true;
+        renderer.render(this.scene, this.camera);
+
+        for (const { material, thickness } of materialStates) {
+          material.side = THREE.FrontSide;
+          const uniforms = material.transmissionUniforms;
+          if (uniforms?.thickness) {
+            uniforms.thickness.value = thickness;
+          }
+        }
+
+        this.backdropTextureNode.value = this.backsideTarget.texture;
+      } else {
+        this.backdropTextureNode.value = this.cleanTarget.texture;
+      }
     } finally {
       for (const mesh of hiddenMeshes) {
         mesh.visible = true;
@@ -132,8 +264,10 @@ class TransmissionBackdropManager {
   }
 
   dispose() {
-    this.backdropTarget?.dispose();
-    this.backdropTarget = null;
+    this.cleanTarget?.dispose();
+    this.backsideTarget?.dispose();
+    this.cleanTarget = null;
+    this.backsideTarget = null;
     this.backdropTextureNode = null;
     managers.delete(this.renderer);
   }
