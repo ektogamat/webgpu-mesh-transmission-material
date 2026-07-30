@@ -19,7 +19,6 @@ import {
   div,
   rand,
   screenSize,
-  textureBicubicLevel,
   cameraPosition,
   cameraViewMatrix,
   cameraProjectionMatrix,
@@ -94,11 +93,9 @@ const volumeAttenuation = Fn(
 
 function createGetTransmissionSample(backdropTextureNode) {
   return Fn(([fragCoord, roughnessVal, iorVal]) => {
-    const sharpSample = backdropTextureNode.sample(fragCoord);
     const roughnessLod = applyIorToRoughness(roughnessVal, iorVal);
     const lod = log2(screenSize.x).mul(roughnessLod);
-    const blurredSample = textureBicubicLevel(sharpSample, lod);
-    return select(roughnessLod.greaterThan(0.001), blurredSample, sharpSample);
+    return backdropTextureNode.sample(fragCoord).level(lod);
   });
 }
 
@@ -139,7 +136,16 @@ function createRefractSample(getTransmissionSample) {
   );
 }
 
-export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
+export function createMtmVolumeRefraction(
+  backdropTextureNode,
+  uniforms,
+  requestedSamples = 10,
+) {
+  const samples = Math.min(
+    MAX_TRANSMISSION_SAMPLES,
+    Math.max(1, Math.round(requestedSamples)),
+  );
+
   const getTransmissionSample =
     createGetTransmissionSample(backdropTextureNode);
   const refractSample = createRefractSample(getTransmissionSample);
@@ -163,7 +169,7 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
     );
     const attColor = uniforms.attenuationColor;
     const attDistance = uniforms.attenuationDistance;
-    const sampleCount = uniforms.samples;
+    const sampleCount = float(samples);
 
     const transmissionAccum = vec3(0.0).toVar();
     const runningSeed = float(0.0).toVar();
@@ -198,13 +204,11 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
     Loop(
       {
         start: 0,
-        end: MAX_TRANSMISSION_SAMPLES,
+        end: samples,
         type: "float",
         condition: "<",
       },
       ({ i }) => {
-        const active = float(i.lessThan(sampleCount));
-
         const jx = rand(runningSeed.addAssign(1.0)).sub(0.5);
         const jy = rand(runningSeed.addAssign(1.0)).sub(0.5);
         const jz = rand(runningSeed.addAssign(1.0)).sub(0.5);
@@ -258,9 +262,7 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
           projMatrix,
         ).b;
 
-        transmissionAccum.addAssign(
-          vec3(sampleR, sampleG, sampleB).mul(active),
-        );
+        transmissionAccum.addAssign(vec3(sampleR, sampleG, sampleB));
       },
     );
 
@@ -287,12 +289,17 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
   });
 }
 
-export function buildTransmissionBackdropNode(backdropTextureNode, uniforms) {
+export function buildTransmissionBackdropNode(
+  backdropTextureNode,
+  uniforms,
+  requestedSamples = 10,
+) {
   if (!backdropTextureNode) return null;
 
   const mtmVolumeRefraction = createMtmVolumeRefraction(
     backdropTextureNode,
     uniforms,
+    requestedSamples,
   );
 
   return mtmVolumeRefraction();

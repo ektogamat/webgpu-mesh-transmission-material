@@ -3,6 +3,7 @@ import { inspectorSettings } from "./inspectorSettings";
 
 export default function Overlay() {
   const [inspectorVisible, setInspectorVisible] = useState(false);
+  const [inspectorLoading, setInspectorLoading] = useState(false);
   const isDev = import.meta.env.DEV;
 
   useEffect(() => {
@@ -12,15 +13,24 @@ export default function Overlay() {
       setInspectorVisible((prev) =>
         prev === inspectorSettings.visible ? prev : inspectorSettings.visible,
       );
+      setInspectorLoading((prev) =>
+        prev === inspectorSettings.loading ? prev : inspectorSettings.loading,
+      );
     };
 
     const id = window.setInterval(syncInspector, 200);
     return () => window.clearInterval(id);
   }, [isDev]);
 
-  const toggleInspector = () => {
-    inspectorSettings.toggle();
-    setInspectorVisible(inspectorSettings.visible);
+  const toggleInspector = async () => {
+    setInspectorLoading(true);
+
+    try {
+      await inspectorSettings.toggle();
+      setInspectorVisible(inspectorSettings.visible);
+    } finally {
+      setInspectorLoading(inspectorSettings.loading);
+    }
   };
 
   return (
@@ -57,10 +67,17 @@ export default function Overlay() {
       {isDev && (
         <button
           className="ctaButton contact soundToggle inspector-toggle ui-chrome"
-          onClick={toggleInspector}
+          onClick={() => {
+            void toggleInspector();
+          }}
           type="button"
+          disabled={inspectorLoading}
         >
-          {inspectorVisible ? "HIDE INSPECTOR" : "SHOW INSPECTOR"}
+          {inspectorLoading
+            ? "LOADING INSPECTOR..."
+            : inspectorVisible
+              ? "HIDE INSPECTOR"
+              : "SHOW INSPECTOR"}
         </button>
       )}
     </div>

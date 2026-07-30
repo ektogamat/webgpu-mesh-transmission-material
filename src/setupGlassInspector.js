@@ -1,8 +1,10 @@
 import { glassSettings } from "./glassSettings";
 
 function blockPointerBubbling(inspector) {
+  const el = inspector?.domElement;
+  if (!el) return;
+
   const stop = (event) => event.stopPropagation();
-  const el = inspector.domElement;
 
   el.addEventListener("pointerdown", stop);
   el.addEventListener("pointermove", stop);
@@ -11,6 +13,8 @@ function blockPointerBubbling(inspector) {
 }
 
 export function setupGlassInspector(inspector) {
+  if (!inspector?.createParameters) return;
+
   blockPointerBubbling(inspector);
 
   const glass = inspector.createParameters("Glass");
@@ -31,6 +35,9 @@ export function setupGlassInspector(inspector) {
   glass.add(glassSettings, "attenuationDistance", 0, 10, 0.01);
   glass.addColor(glassSettings, "attenuationColor");
   glass.add(glassSettings, "envMapIntensity", 0, 12, 0.1);
+
+  const performance = glass.addFolder("Performance");
+  performance.add(glassSettings, "backdropResolutionScale", 0.25, 1, 0.05);
 
   const surface = glass.addFolder("Surface");
   surface.add(glassSettings, "roughness", 0, 1, 0.01);

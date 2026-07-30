@@ -12,6 +12,7 @@ export const glassSettings = {
   transmission: 1,
   samples: 11,
   anisotropicBlur: 0.47,
+  backdropResolutionScale: 0.75,
   distortion: 0,
   distortionScale: 0.3,
   temporalDistortion: 0.5,

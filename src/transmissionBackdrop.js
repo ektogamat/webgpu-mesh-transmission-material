@@ -3,103 +3,175 @@ import { NodeUpdateType } from "three/webgpu";
 import { texture } from "three/tsl";
 import { glassSettings } from "./glassSettings";
 
-export const TRANSMISSION_OBJECT_LAYER = 1;
-
-let backdropTarget = null;
-let backdropTextureNode = null;
-let backdropScene = null;
-let backdropCamera = null;
+const managers = new WeakMap();
 const backdropFillColor = new THREE.Color(glassSettings.bg);
 
-export function setTransmissionBackdropColor(hex) {
-  backdropFillColor.set(hex);
+function getBackdropDimensions(renderer) {
+  const size = new THREE.Vector2();
+  renderer.getDrawingBufferSize(size);
+  const scale = glassSettings.backdropResolutionScale ?? 1;
+  return {
+    width: Math.max(1, Math.round(size.x * scale)),
+    height: Math.max(1, Math.round(size.y * scale)),
+  };
 }
 
-export function ensureTransmissionBackdrop(scene, camera, renderer) {
-  if (!backdropTarget) {
-    let width = 1;
-    let height = 1;
-    if (renderer) {
-      const size = new THREE.Vector2();
-      renderer.getDrawingBufferSize(size);
-      width = Math.max(1, size.x);
-      height = Math.max(1, size.y);
-    }
+function meshUsesGlassMaterial(mesh, materials) {
+  if (!mesh.isMesh) return false;
 
-    backdropTarget = new THREE.RenderTarget(width, height, {
+  const meshMaterial = mesh.material;
+  if (Array.isArray(meshMaterial)) {
+    return meshMaterial.some((entry) => materials.has(entry));
+  }
+
+  return materials.has(meshMaterial);
+}
+
+class TransmissionBackdropManager {
+  constructor(renderer) {
+    this.renderer = renderer;
+    this.materials = new Set();
+    this.scene = null;
+    this.camera = null;
+    this.backdropTarget = null;
+    this.backdropTextureNode = null;
+    this.lastCaptureTick = -1;
+  }
+
+  register(material, scene, camera) {
+    material.isTransmissionGlassMaterial = true;
+    this.materials.add(material);
+    this.scene = scene;
+    this.camera = camera;
+    this.ensureResources();
+  }
+
+  unregister(material) {
+    this.materials.delete(material);
+
+    if (this.materials.size === 0) {
+      this.dispose();
+    }
+  }
+
+  ensureResources() {
+    if (this.backdropTarget) return;
+
+    const { width, height } = getBackdropDimensions(this.renderer);
+
+    this.backdropTarget = new THREE.RenderTarget(width, height, {
       type: THREE.HalfFloatType,
       minFilter: THREE.LinearMipmapLinearFilter,
       magFilter: THREE.LinearFilter,
       generateMipmaps: true,
     });
-    backdropTarget.texture.name = "TransmissionBackdrop";
+    this.backdropTarget.texture.name = "TransmissionBackdrop";
 
-    // Plain texture sample — never auto-re-renders the scene (unlike PassNode)
-    backdropTextureNode = texture(backdropTarget.texture);
-    backdropTextureNode.updateBeforeType = NodeUpdateType.NONE;
+    this.backdropTextureNode = texture(this.backdropTarget.texture);
+    this.backdropTextureNode.updateBeforeType = NodeUpdateType.NONE;
   }
 
-  if (scene) backdropScene = scene;
-  if (camera) backdropCamera = camera;
-
-  return { target: backdropTarget, textureNode: backdropTextureNode };
-}
-
-export function updateTransmissionBackdrop(renderer) {
-  if (!backdropTarget || !backdropScene || !backdropCamera) return;
-
-  const size = new THREE.Vector2();
-  renderer.getDrawingBufferSize(size);
-  if (
-    backdropTarget.width !== size.x ||
-    backdropTarget.height !== size.y
-  ) {
-    backdropTarget.setSize(size.x, size.y);
+  getTextureNode() {
+    this.ensureResources();
+    return this.backdropTextureNode;
   }
 
-  const camera = backdropCamera;
-  const prevMask = camera.layers.mask;
-  const prevTarget = renderer.getRenderTarget();
-  const prevAutoClear = renderer.autoClear;
-  const prevBackground = backdropScene.background;
-  const prevToneMapping = renderer.toneMapping;
-  const prevToneMappingExposure = renderer.toneMappingExposure;
+  getSize() {
+    if (!this.backdropTarget) return null;
+    return { width: this.backdropTarget.width, height: this.backdropTarget.height };
+  }
 
-  backdropFillColor.set(glassSettings.bg);
+  capture(frameTick) {
+    if (this.materials.size === 0 || !this.scene || !this.camera) return;
+    if (frameTick === this.lastCaptureTick) return;
 
-  try {
-    // Layer 0 only — glass meshes live on TRANSMISSION_OBJECT_LAYER
-    camera.layers.set(0);
+    this.lastCaptureTick = frameTick;
+    this.ensureResources();
 
-    // Match MeshTransmissionMaterial: flat fill + linear HDR during FBO capture
-    backdropScene.background = backdropFillColor;
-    renderer.toneMapping = THREE.NoToneMapping;
-    renderer.toneMappingExposure = 1;
+    const { width, height } = getBackdropDimensions(this.renderer);
+    if (this.backdropTarget.width !== width || this.backdropTarget.height !== height) {
+      this.backdropTarget.setSize(width, height);
+    }
 
-    renderer.setRenderTarget(backdropTarget);
-    renderer.autoClear = true;
-    renderer.render(backdropScene, camera);
-  } finally {
-    backdropScene.background = prevBackground;
-    renderer.toneMapping = prevToneMapping;
-    renderer.toneMappingExposure = prevToneMappingExposure;
-    camera.layers.mask = prevMask;
-    renderer.setRenderTarget(prevTarget);
-    renderer.autoClear = prevAutoClear;
+    const hiddenMeshes = [];
+    this.scene.traverse((object) => {
+      if (meshUsesGlassMaterial(object, this.materials) && object.visible) {
+        hiddenMeshes.push(object);
+        object.visible = false;
+      }
+    });
+
+    const renderer = this.renderer;
+    const prevTarget = renderer.getRenderTarget();
+    const prevAutoClear = renderer.autoClear;
+    const prevBackground = this.scene.background;
+    const prevToneMapping = renderer.toneMapping;
+    const prevToneMappingExposure = renderer.toneMappingExposure;
+
+    backdropFillColor.set(glassSettings.bg);
+
+    try {
+      this.scene.background = backdropFillColor;
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.toneMappingExposure = 1;
+
+      renderer.setRenderTarget(this.backdropTarget);
+      renderer.autoClear = true;
+      renderer.render(this.scene, this.camera);
+    } finally {
+      for (const mesh of hiddenMeshes) {
+        mesh.visible = true;
+      }
+
+      this.scene.background = prevBackground;
+      renderer.toneMapping = prevToneMapping;
+      renderer.toneMappingExposure = prevToneMappingExposure;
+      renderer.setRenderTarget(prevTarget);
+      renderer.autoClear = prevAutoClear;
+    }
+  }
+
+  dispose() {
+    this.backdropTarget?.dispose();
+    this.backdropTarget = null;
+    this.backdropTextureNode = null;
+    managers.delete(this.renderer);
   }
 }
 
-export function getTransmissionBackdropTextureNode() {
-  return backdropTextureNode;
+function getManager(renderer) {
+  let manager = managers.get(renderer);
+  if (!manager) {
+    manager = new TransmissionBackdropManager(renderer);
+    managers.set(renderer, manager);
+  }
+  return manager;
 }
 
-export function enableTransmissionObjectLayer(object) {
-  object.traverse((child) => {
-    child.layers.disable(0);
-    child.layers.enable(TRANSMISSION_OBJECT_LAYER);
-  });
+export function registerTransmissionGlassMaterial(material, scene, camera, renderer) {
+  getManager(renderer).register(material, scene, camera);
 }
 
-export function enableTransmissionCameraLayer(camera) {
-  camera.layers.enable(TRANSMISSION_OBJECT_LAYER);
+export function unregisterTransmissionGlassMaterial(material, renderer) {
+  managers.get(renderer)?.unregister(material);
+}
+
+export function captureTransmissionBackdrop(renderer, scene, camera, frameTick) {
+  const manager = managers.get(renderer);
+  if (!manager) return;
+  manager.scene = scene;
+  manager.camera = camera;
+  manager.capture(frameTick);
+}
+
+export function getTransmissionBackdropTextureNode(renderer) {
+  return getManager(renderer).getTextureNode();
+}
+
+export function getTransmissionBackdropSize(renderer) {
+  return managers.get(renderer)?.getSize() ?? null;
+}
+
+export function setTransmissionBackdropColor(hex) {
+  backdropFillColor.set(hex);
 }
