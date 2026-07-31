@@ -184,7 +184,7 @@ export const SCENE_PRESETS = {
     backgroundBlurriness: 0,
     environment: {
       files: "/hdri/dancing_hall_1k.hdr",
-      backgroundIntensity: 1,
+      backgroundIntensity: 1.5,
     },
     controls: {
       minDistance: 3,
@@ -233,7 +233,7 @@ export const SCENE_PRESETS = {
       temporalDistortion: 0,
       attenuationDistance: 5,
       attenuationColor: "#ffffff",
-      envMapIntensity: 0.8,
+      envMapIntensity: 1.5,
       fresnelIntensity: 0.01,
       fresnelColor: "#f2f7ff",
       roughness: 0,
@@ -256,7 +256,7 @@ export const SCENE_PRESETS = {
   },
 };
 
-export const DEFAULT_SCENE = "gelatinousCube";
+export const DEFAULT_SCENE = "shaderBall";
 
 export function applyScenePreset(scene) {
   const preset = SCENE_PRESETS[scene] ?? SCENE_PRESETS[DEFAULT_SCENE];
