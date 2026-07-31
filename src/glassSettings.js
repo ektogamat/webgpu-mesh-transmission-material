@@ -17,15 +17,15 @@ const defaults = {
   forceSinglePass: false,
   distortion: 0,
   distortionScale: 0.3,
-  temporalDistortion: 0.5,
+  temporalDistortion: 0.2,
   attenuationDistance: 0.5,
   attenuationColor: '#ffffff',
-  envMapIntensity: 1.0,
-  fresnelIntensity: 0.2,
+  envMapIntensity: 0.85,
+  fresnelIntensity: 0.12,
   fresnelColor: '#f2f7ff',
 
   roughness: 0.0,
-  metalness: 0.1,
+  metalness: 0,
   specularIntensity: 1,
   specularColor: '#ffffff',
   anisotropyRotation: 0,
@@ -35,7 +35,7 @@ const defaults = {
 
   anisotropy: 0.1,
 
-  iridescence: 1,
+  iridescence: 0.45,
   iridescenceIOR: 1.14,
   iridescenceThicknessMin: 0,
   iridescenceThicknessMax: 1000,
