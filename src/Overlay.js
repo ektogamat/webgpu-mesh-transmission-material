@@ -34,7 +34,9 @@ export default function Overlay({ scene, onSceneChange }) {
       <div className="bottom-bar ui-chrome">
         <div className="bottom-bar-copy">
           <h1>WEGPU GLASS MATERIAL</h1>
-          <span className="bottom-bar-badge">MESH TRANSMISSION MATERIAL FOR R3F</span>
+          <span className="bottom-bar-badge">
+            MESH TRANSMISSION MATERIAL FOR R3F
+          </span>
         </div>
         <div className="scene-switcher" aria-label="Choose scene">
           {SCENES.map(({ id, label }) => (

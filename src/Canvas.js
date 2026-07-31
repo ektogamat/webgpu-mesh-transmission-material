@@ -1,67 +1,19 @@
-import { Suspense, useEffect, useMemo } from "react";
-import { Canvas, extend, useThree, useFrame } from "@react-three/fiber";
-import { OrbitControls, Environment, Center } from "@react-three/drei";
+import { Suspense, useEffect } from "react";
+import { Canvas, extend, useThree } from "@react-three/fiber";
+import { OrbitControls, Environment } from "@react-three/drei";
 import * as THREE from "three/webgpu";
-import { GelatinousCube } from "./GelatinousCube";
-import { Aquarium } from "./Aquarium";
-import { ShaderBall } from "./ShaderBall";
-import CheckerStudio from "./CheckerStudio";
-import TransmissionBubbles from "./TransmissionBubbles";
 import { inspectorSettings } from "./inspectorSettings";
 import SceneLighting from "./SceneLighting";
 import { enableInspector } from "./devSettings";
 import { SCENE_PRESETS, DEFAULT_SCENE } from "./scenePresets";
-import { glassSettings } from "./glassSettings";
+import { getSceneEntry } from "./scenes/registry";
+import SceneBackground from "./scenes/SceneBackground";
+import SceneEnvironmentIntensity from "./scenes/SceneEnvironmentIntensity";
 
 // Models sit with their base exactly on ground.y, which leaves the catcher
 // coplanar with any flat underside. WebGPURenderer offers no polygon offset, so
 // the catcher is nudged under the contact plane instead.
 const SHADOW_PLANE_OFFSET = -0.005;
-
-function SceneContent({ scene, preset }) {
-  const { ground } = preset;
-
-  if (scene === "aquarium") {
-    return <Aquarium position={[0, 0.25, 0]} />;
-  }
-
-  if (scene === "shaderBall") {
-    return (
-      <>
-        <CheckerStudio {...preset.checker} floorY={ground.y} />
-        <group position={[0, ground.y, 0]}>
-          <Center top>
-            <ShaderBall scale={preset.modelScale} />
-          </Center>
-        </group>
-      </>
-    );
-  }
-
-  return (
-    <group position={[0, ground.y, 0]}>
-      <Center top>
-        <GelatinousCube />
-      </Center>
-      <TransmissionBubbles sceneKey={scene} />
-    </group>
-  );
-}
-
-// three.js only reads material.envMapIntensity when the material carries its own
-// envMap. Lighting here comes from scene.environment, so the intensity that
-// actually applies is this scene-level one.
-function SceneEnvironmentIntensity() {
-  const { scene } = useThree();
-
-  useFrame(() => {
-    if (scene.environmentIntensity !== glassSettings.envMapIntensity) {
-      scene.environmentIntensity = glassSettings.envMapIntensity;
-    }
-  }, -2);
-
-  return null;
-}
 
 function SceneCamera({ camera: settings }) {
   const { camera } = useThree();
@@ -78,24 +30,18 @@ function SceneCamera({ camera: settings }) {
   return null;
 }
 
-// Re-asserted every frame because <Environment> resets scene.background to the
-// value it captured on mount, which would otherwise clear the preset color.
-function SceneBackground({ color }) {
-  const { scene } = useThree();
-  const background = useMemo(() => new THREE.Color(color), [color]);
+function SceneMount({ scene, preset }) {
+  const entry = getSceneEntry(scene);
+  const { Component } = entry;
+  const props = entry.getProps(preset);
 
-  useFrame(() => {
-    if (scene.background !== background) {
-      scene.background = background;
-    }
-  }, -2);
-
-  return null;
+  return <Component {...props} />;
 }
 
 export const App = ({ scene = DEFAULT_SCENE }) => {
   const preset = SCENE_PRESETS[scene];
   const { ground, environment, controls } = preset;
+  const useSolidBackground = Boolean(preset.solidBackground);
 
   return (
     <Canvas
@@ -137,14 +83,14 @@ export const App = ({ scene = DEFAULT_SCENE }) => {
         autoRotateSpeed={0.05}
       />
       <Suspense fallback={null}>
-        {preset.solidBackground && (
+        {useSolidBackground && (
           <SceneBackground color={preset.solidBackground} />
         )}
         <SceneEnvironmentIntensity />
         <ambientLight intensity={preset.ambientIntensity} />
         <SceneLighting key={scene} sceneKey={scene} light={preset.light} />
 
-        <SceneContent scene={scene} preset={preset} />
+        <SceneMount scene={scene} preset={preset} />
 
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
@@ -161,7 +107,7 @@ export const App = ({ scene = DEFAULT_SCENE }) => {
 
         <Environment
           files={environment.files}
-          background={!preset.solidBackground}
+          background={!useSolidBackground}
           backgroundBlurriness={preset.backgroundBlurriness}
           backgroundIntensity={environment.backgroundIntensity}
         />

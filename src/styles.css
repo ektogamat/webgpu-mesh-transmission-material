@@ -101,7 +101,7 @@ body {
   padding-left: max(56px, env(safe-area-inset-left));
   padding-right: max(56px, env(safe-area-inset-right));
   pointer-events: none;
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0.3) 25%, rgba(0, 0, 0, 0) 100%);
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0.12) 20%, rgba(0, 0, 0, 0) 100%);
 }
 
 .bottom-bar-copy {

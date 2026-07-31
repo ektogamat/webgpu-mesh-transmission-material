@@ -55,7 +55,7 @@ export default function SceneLighting({ light, sceneKey }) {
       shadow-camera-bottom={-light.frustum}
       shadow-camera-near={light.near ?? 0.5}
       shadow-camera-far={light.far}
-      shadow-intensity={1.5}
+      shadow-intensity={0.8}
     />
   );
 }

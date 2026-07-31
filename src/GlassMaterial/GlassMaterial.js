@@ -2,7 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { uniform } from "three/tsl";
-import { glassSettings, applyGlassSettings } from "../glassSettings";
+import {
+  glassSettings,
+  applyGlassSettings,
+  subscribeGlassSettings,
+} from "../glassSettings";
 import {
   captureTransmissionBackdrop,
   getTransmissionBackdropTextureNode,
@@ -121,13 +125,19 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
     };
   }, [material, gl]);
 
+  useEffect(() => {
+    applyGlassSettings(material, uniforms);
+    return subscribeGlassSettings(() => {
+      applyGlassSettings(material, uniforms);
+    });
+  }, [material, uniforms]);
+
   useFrame((state) => {
     captureTransmissionBackdrop(gl, scene, camera, state.clock.elapsedTime);
   }, -1);
 
   useFrame((state, dt) => {
     uniforms.uTime.value += dt;
-    applyGlassSettings(material, uniforms);
 
     if (glassSettings.samples !== compiledSamples) {
       setCompiledSamples(glassSettings.samples);

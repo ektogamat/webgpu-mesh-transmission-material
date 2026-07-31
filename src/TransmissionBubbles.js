@@ -21,7 +21,10 @@ import {
   time,
   transformNormalToView,
 } from "three/tsl";
-import { bubbleSettings } from "./bubbleSettings";
+import {
+  bubbleSettings,
+  subscribeBubbleSettings,
+} from "./bubbleSettings";
 import { TRANSMISSION_BACKDROP_LAYER } from "./transmissionBackdrop";
 
 const lightDirScratch = new THREE.Vector3();
@@ -119,6 +122,27 @@ function createBubbleMaterial(uniforms, emitterCount) {
   return material;
 }
 
+function syncBubbleUniforms(uniforms) {
+  const u = uniforms;
+  if (!u) return;
+
+  const s = bubbleSettings;
+  u.uSizeMin.value = s.sizeMin;
+  u.uSizeMax.value = s.sizeMax;
+  u.uSpeedMin.value = s.speedMin;
+  u.uSpeedMax.value = s.speedMax;
+  u.uSpreadMin.value = s.spreadMin;
+  u.uSpreadMax.value = s.spreadMax;
+  u.uWobble.value = s.wobble;
+  u.uBottomY.value = s.bottomY;
+  u.uTopY.value = s.topY;
+  u.uRimPower.value = s.rimPower;
+  u.uRimAlpha.value = s.rimAlpha;
+  u.uBaseAlpha.value = s.baseAlpha;
+  u.uSpecIntensity.value = s.specIntensity;
+  u.uLightDirWorld.value.copy(normalizeLightDir(s.lightDir));
+}
+
 export default function TransmissionBubbles({
   sceneKey,
   renderOrder = -1000,
@@ -151,12 +175,19 @@ export default function TransmissionBubbles({
 
     return {
       geometry: createBubbleGeometry(bubbleSettings.count),
-      material: createBubbleMaterial(uniformBag, emitters.length),
+      material: createBubbleMaterial(uniformBag, emitters.length || 1),
       uniforms: uniformBag,
     };
   }, [sceneKey]);
 
   uniformsRef.current = uniforms;
+
+  useEffect(() => {
+    syncBubbleUniforms(uniformsRef.current);
+    return subscribeBubbleSettings(() => {
+      syncBubbleUniforms(uniformsRef.current);
+    });
+  }, [uniforms]);
 
   useEffect(() => {
     return () => {
@@ -165,26 +196,9 @@ export default function TransmissionBubbles({
     };
   }, [geometry, material]);
 
-  useFrame(() => {
-    const u = uniformsRef.current;
-    if (!u) return;
-
-    const s = bubbleSettings;
-    u.uSizeMin.value = s.sizeMin;
-    u.uSizeMax.value = s.sizeMax;
-    u.uSpeedMin.value = s.speedMin;
-    u.uSpeedMax.value = s.speedMax;
-    u.uSpreadMin.value = s.spreadMin;
-    u.uSpreadMax.value = s.spreadMax;
-    u.uWobble.value = s.wobble;
-    u.uBottomY.value = s.bottomY;
-    u.uTopY.value = s.topY;
-    u.uRimPower.value = s.rimPower;
-    u.uRimAlpha.value = s.rimAlpha;
-    u.uBaseAlpha.value = s.baseAlpha;
-    u.uSpecIntensity.value = s.specIntensity;
-    u.uLightDirWorld.value.copy(normalizeLightDir(s.lightDir));
-  });
+  if (bubbleSettings.count <= 0 || bubbleSettings.emitters.length === 0) {
+    return null;
+  }
 
   return (
     <mesh

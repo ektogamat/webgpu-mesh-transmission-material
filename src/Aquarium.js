@@ -66,14 +66,14 @@ export function Aquarium(props) {
         geometry={nodes.Cube.geometry}
       >
         <meshPhysicalMaterial
-          color={'#E4F1F1'}
-          metalness={0.6}
-          roughness={0.3}
+          color="#E4F1F1"
+          metalness={0.1}
+          roughness={0.6}
           side={THREE.BackSide}
         />
         </mesh>
 
-      <Float rotationIntensity={2} floatIntensity={10} speed={2}>
+      <Float rotationIntensity={0.8} floatIntensity={3} speed={1}>
         <Turtle
           position={[0, -0.5, -1]}
           rotation={[0, Math.PI, 0]}
