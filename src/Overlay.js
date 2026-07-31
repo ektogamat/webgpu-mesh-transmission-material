@@ -6,8 +6,10 @@ const SCENES = Object.entries(SCENE_PRESETS).map(([id, preset]) => ({
 }));
 
 export default function Overlay({ scene, onSceneChange }) {
+  const onDark = SCENE_PRESETS[scene]?.uiOnDark ?? false;
+
   return (
-    <div className="container">
+    <div className={`container${onDark ? " container--on-dark" : ""}`}>
       <header className="site-header ui-chrome">
         <div className="header-actions">
           <h3
@@ -32,7 +34,7 @@ export default function Overlay({ scene, onSceneChange }) {
       <div className="bottom-bar ui-chrome">
         <div className="bottom-bar-copy">
           <h1>WEGPU GLASS MATERIAL</h1>
-          <span className="bottom-bar-badge">MESH TRANSMISSION MATERIAL</span>
+          <span className="bottom-bar-badge">MESH TRANSMISSION MATERIAL FOR R3F</span>
         </div>
         <div className="scene-switcher" aria-label="Choose scene">
           {SCENES.map(({ id, label }) => (

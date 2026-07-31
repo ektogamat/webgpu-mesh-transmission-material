@@ -34,6 +34,9 @@ class GlassPhysicalNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
 export default function GlassMaterial({ materialName = "Glass" } = {}) {
   const { scene, camera, gl } = useThree();
   const [compiledSamples, setCompiledSamples] = useState(glassSettings.samples);
+  const [compiledSpectral, setCompiledSpectral] = useState(
+    glassSettings.spectralDispersion,
+  );
 
   const { material, uniforms } = useMemo(() => {
     const uTime = uniform(0);
@@ -97,6 +100,7 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
       backdropTextureNode,
       transmissionUniforms,
       compiledSamples,
+      { spectral: compiledSpectral },
     );
 
     registerTransmissionGlassMaterial(nextMaterial, scene, camera, gl);
@@ -109,7 +113,7 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
         transmissionParams: transmissionUniforms,
       },
     };
-  }, [materialName, scene, camera, gl, compiledSamples]);
+  }, [materialName, scene, camera, gl, compiledSamples, compiledSpectral]);
 
   useEffect(() => {
     return () => {
@@ -127,6 +131,10 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
 
     if (glassSettings.samples !== compiledSamples) {
       setCompiledSamples(glassSettings.samples);
+    }
+
+    if (glassSettings.spectralDispersion !== compiledSpectral) {
+      setCompiledSpectral(glassSettings.spectralDispersion);
     }
   });
 

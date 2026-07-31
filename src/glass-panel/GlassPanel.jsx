@@ -124,7 +124,10 @@ export function GlassPanel() {
           <GlassSlider settingKey="ior" values={values} update={update} />
           <GlassSlider settingKey="thickness" values={values} update={update} />
           <GlassSlider settingKey="dispersion" values={values} update={update} />
+          <GlassToggle settingKey="spectralDispersion" values={values} update={update} />
           <GlassSlider settingKey="transmission" values={values} update={update} />
+          <GlassSlider settingKey="specularIntensity" values={values} update={update} />
+          <GlassSlider settingKey="envMapIntensity" values={values} update={update} />
           <GlassSlider settingKey="anisotropicBlur" values={values} update={update} />
           <GlassSlider settingKey="attenuationDistance" values={values} update={update} />
           <GlassColor settingKey="attenuationColor" values={values} update={update} />

@@ -166,9 +166,6 @@ body {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: rgba(0, 0, 0, 0.6);
-  border: 1px solid rgba(0, 0, 0, 0.423);
-  border-radius: 999px;
-  padding: 5px 10px;
   white-space: nowrap;
 }
 
@@ -178,6 +175,28 @@ body {
   font-family: 'Rubik', sans-serif;
   font-size: 0.72rem;
   color: rgba(247, 247, 247, 0.42);
+}
+
+/* Scenes with a dark backdrop flip the overlay copy to light. */
+.container--on-dark .site-header h3,
+.container--on-dark .bottom-bar-copy h1 {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.container--on-dark .bottom-bar-badge {
+  color: rgba(255, 255, 255, 0.72);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.container--on-dark .site-header .contact {
+  color: rgba(255, 255, 255, 0.92);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.container--on-dark .site-header .contact:hover {
+  background: rgba(255, 255, 255, 0.92);
+  color: rgba(0, 0, 0, 0.88);
+  border-color: rgba(255, 255, 255, 0.92);
 }
 
 button {
