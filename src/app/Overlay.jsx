@@ -5,7 +5,7 @@ const SCENES = Object.entries(SCENE_PRESETS).map(([id, preset]) => ({
   label: preset.label,
 }));
 
-export default function Overlay({ scene, onSceneChange }) {
+export default function Overlay({ scene, compiling, onSceneChange }) {
   const onDark = SCENE_PRESETS[scene]?.uiOnDark ?? false;
 
   return (
@@ -31,6 +31,14 @@ export default function Overlay({ scene, onSceneChange }) {
         </div>
       </header>
 
+      <div
+        className={`compiling-overlay${compiling ? " is-visible" : ""}`}
+        aria-live="polite"
+        aria-busy={compiling}
+      >
+        <span className="compiling-overlay-label">Compiling shaders</span>
+      </div>
+
       <div className="bottom-bar ui-chrome">
         <div className="bottom-bar-copy">
           <h1>WEGPU GLASS MATERIAL</h1>
@@ -45,6 +53,7 @@ export default function Overlay({ scene, onSceneChange }) {
               className="scene-switcher-button"
               data-active={scene === id}
               aria-pressed={scene === id}
+              disabled={compiling}
               onClick={() => onSceneChange(id)}
               type="button"
             >

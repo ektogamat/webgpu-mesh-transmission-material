@@ -86,6 +86,46 @@ body {
     visibility 0.25s;
 }
 
+.compiling-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 14, 16, 0.9);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  /* Fade out only — appear must be instant or the freeze hides the overlay. */
+  transition:
+    opacity 0.18s ease,
+    visibility 0.18s;
+}
+
+.compiling-overlay.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: all;
+  transition: none;
+}
+
+.compiling-overlay-label {
+  font-family: "Rubik", sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.88);
+  padding: 12px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(8, 18, 20, 0.55);
+}
+
+.scene-switcher-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .bottom-bar {
   position: absolute;
   left: 0;

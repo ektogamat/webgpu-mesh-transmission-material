@@ -1,19 +1,31 @@
-import { Suspense } from "react";
+import { Suspense, useCallback } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Environment } from "@react-three/drei";
 import SceneCamera from "./SceneCamera";
 import SceneMount from "./SceneMount";
 import ShadowGround from "./ShadowGround";
 import SceneLighting from "./SceneLighting";
+import ShaderCompileGate from "./ShaderCompileGate";
 import SceneBackground from "../scenes/SceneBackground";
 import SceneEnvironmentIntensity from "../scenes/SceneEnvironmentIntensity";
 import { SCENE_PRESETS, DEFAULT_SCENE } from "../scenes/scenePresets";
 import { createWebGPURenderer } from "./createWebGPURenderer";
 
-export default function SceneCanvas({ scene = DEFAULT_SCENE }) {
+export default function SceneCanvas({
+  scene = DEFAULT_SCENE,
+  compiling = false,
+  onCompiled,
+}) {
   const preset = SCENE_PRESETS[scene];
   const { ground, environment, controls } = preset;
   const useSolidBackground = Boolean(preset.solidBackground);
+
+  const handleCompiled = useCallback(
+    (readyScene) => {
+      onCompiled?.(readyScene);
+    },
+    [onCompiled],
+  );
 
   return (
     <Canvas
@@ -21,6 +33,9 @@ export default function SceneCanvas({ scene = DEFAULT_SCENE }) {
       dpr={1}
       camera={preset.camera}
       gl={createWebGPURenderer}
+      // Freeze the render loop while compiling so the first frame cannot
+      // sync-compile shaders before the overlay has a chance to paint.
+      frameloop={compiling ? "never" : "always"}
     >
       <SceneCamera camera={preset.camera} />
       <OrbitControls
@@ -51,6 +66,8 @@ export default function SceneCanvas({ scene = DEFAULT_SCENE }) {
           backgroundBlurriness={preset.backgroundBlurriness}
           backgroundIntensity={environment.backgroundIntensity}
         />
+
+        <ShaderCompileGate sceneKey={scene} onCompiled={handleCompiled} />
       </Suspense>
     </Canvas>
   );
