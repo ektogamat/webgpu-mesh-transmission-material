@@ -81,7 +81,7 @@ export default function App() {
         compiling={compiling}
         onSceneChange={changeScene}
       />
-      {import.meta.env.DEV && <GlassPanel />}
+      <GlassPanel />
     </>
   );
 }
