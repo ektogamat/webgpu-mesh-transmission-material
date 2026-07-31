@@ -3,7 +3,7 @@ import { useThree } from "@react-three/fiber";
 import {
   glassSettings,
   subscribeGlassSettings,
-} from "../glassSettings";
+} from "../glass/glassSettings";
 
 export default function SceneEnvironmentIntensity() {
   const { scene } = useThree();

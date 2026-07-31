@@ -1,0 +1,57 @@
+import { Suspense } from "react";
+import { Canvas } from "@react-three/fiber";
+import { OrbitControls, Environment } from "@react-three/drei";
+import SceneCamera from "./SceneCamera";
+import SceneMount from "./SceneMount";
+import ShadowGround from "./ShadowGround";
+import SceneLighting from "./SceneLighting";
+import SceneBackground from "../scenes/SceneBackground";
+import SceneEnvironmentIntensity from "../scenes/SceneEnvironmentIntensity";
+import { SCENE_PRESETS, DEFAULT_SCENE } from "../scenes/scenePresets";
+import { createWebGPURenderer } from "./createWebGPURenderer";
+
+export default function SceneCanvas({ scene = DEFAULT_SCENE }) {
+  const preset = SCENE_PRESETS[scene];
+  const { ground, environment, controls } = preset;
+  const useSolidBackground = Boolean(preset.solidBackground);
+
+  return (
+    <Canvas
+      shadows
+      dpr={1}
+      camera={preset.camera}
+      gl={createWebGPURenderer}
+    >
+      <SceneCamera camera={preset.camera} />
+      <OrbitControls
+        key={scene}
+        makeDefault
+        minPolarAngle={0}
+        minDistance={controls.minDistance}
+        maxDistance={controls.maxDistance}
+        dampingFactor={0.1}
+        maxPolarAngle={Math.PI / 2}
+        autoRotate
+        autoRotateSpeed={0.05}
+      />
+      <Suspense fallback={null}>
+        {useSolidBackground && (
+          <SceneBackground color={preset.solidBackground} />
+        )}
+        <SceneEnvironmentIntensity />
+        <ambientLight intensity={preset.ambientIntensity} />
+        <SceneLighting key={scene} sceneKey={scene} light={preset.light} />
+
+        <SceneMount scene={scene} preset={preset} />
+        <ShadowGround ground={ground} />
+
+        <Environment
+          files={environment.files}
+          background={!useSolidBackground}
+          backgroundBlurriness={preset.backgroundBlurriness}
+          backgroundIntensity={environment.backgroundIntensity}
+        />
+      </Suspense>
+    </Canvas>
+  );
+}

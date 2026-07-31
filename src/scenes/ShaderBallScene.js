@@ -1,6 +1,6 @@
 import { Center } from "@react-three/drei";
-import CheckerStudio from "../CheckerStudio";
-import { ShaderBall } from "../ShaderBall";
+import CheckerStudio from "./models/CheckerStudio";
+import { ShaderBall } from "./models/ShaderBall";
 
 export default function ShaderBallScene({ ground, checker, modelScale }) {
   return (

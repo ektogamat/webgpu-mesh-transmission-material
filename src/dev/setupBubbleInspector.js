@@ -1,4 +1,4 @@
-import { bubbleSettings } from "./bubbleSettings";
+import { bubbleSettings } from "../bubbles/bubbleSettings";
 
 function blockPointerBubbling(inspector) {
   const el = inspector?.domElement;

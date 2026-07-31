@@ -2,12 +2,12 @@ import {
   glassSettings,
   glassDefaults,
   notifyGlassSettings,
-} from "./glassSettings";
+} from "../glass/glassSettings";
 import {
   bubbleSettings,
   bubbleDefaults,
   notifyBubbleSettings,
-} from "./bubbleSettings";
+} from "../bubbles/bubbleSettings";
 
 // Environment lighting strength lives in `glass.envMapIntensity`, which
 // SceneEnvironmentIntensity pushes into scene.environmentIntensity.
@@ -24,29 +24,29 @@ export const SCENE_PRESETS = {
     title: "Gelatinous Cube",
 
     // --- staging ---
-    camera: { position: [15, 0, 15], fov: 25, near: 0.1, far: 1000 },
+    camera: { position: [15, 0, 15], fov: 25, near: 0.1, far: 120 },
     solidBackground: null,
     backgroundBlurriness: 1,
     environment: {
       files: "/hdri/dancing_hall_1k.hdr",
-      backgroundIntensity: 0.65,
+      backgroundIntensity: 0.85,
     },
     controls: {
       minDistance: 15,
       maxDistance: 30,
     },
     ground: { y: -2.5, size: 120, opacity: 0.18, color: "#000000" },
-    ambientIntensity: 0.5,
+    ambientIntensity: 1.5,
     light: {
       position: [2.5, 8, -2.5],
       intensity: 3.2,
       mapSize: 1024,
       bias: -0.001,
       normalBias: 0.03,
-      lightSize: 4,
-      frustum: 8,
-      near: 0.15,
-      far: 30,
+      lightSize: 0.6,
+      frustum: 10,
+      near: 0.5,
+      far: 20,
     },
 
     // --- glass ---

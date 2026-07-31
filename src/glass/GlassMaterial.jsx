@@ -6,13 +6,13 @@ import {
   glassSettings,
   applyGlassSettings,
   subscribeGlassSettings,
-} from "../glassSettings";
+} from "./glassSettings";
 import {
   captureTransmissionBackdrop,
   getTransmissionBackdropTextureNode,
   registerTransmissionGlassMaterial,
   unregisterTransmissionGlassMaterial,
-} from "../transmissionBackdrop";
+} from "./transmissionBackdrop";
 import { buildTransmissionBackdropNode } from "./transmissionNodes";
 import TransmissionPhysicalLightingModel from "./TransmissionPhysicalLightingModel";
 

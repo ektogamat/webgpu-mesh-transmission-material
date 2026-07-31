@@ -6,7 +6,7 @@ the opaque `black` interior and `logo` primitives are intentionally omitted.
 */
 
 import { useGLTF } from "@react-three/drei";
-import GlassMaterial from "./GlassMaterial/GlassMaterial";
+import GlassMaterial from "../../glass/GlassMaterial";
 
 const MODEL_URL = "/shaderball.glb";
 

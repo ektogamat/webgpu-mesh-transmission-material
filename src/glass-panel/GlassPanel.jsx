@@ -3,7 +3,7 @@ import { useGlassSettings } from './useGlassSettings'
 import { GLASS_CONTROLS } from './schema'
 import { Slider, Toggle, ColorPicker, Folder } from './components'
 import { RefractionChart } from './RefractionChart'
-import { inspectorSettings } from '../inspectorSettings'
+import { inspectorSettings } from '../dev/inspectorSettings'
 import './glass-panel.css'
 
 function GlassSlider({ settingKey, values, update }) {

@@ -9,7 +9,7 @@ Title: Gelatinous Cube
 
 import { Float, useGLTF } from "@react-three/drei";
 import * as THREE from "three/webgpu";
-import GlassMaterial from "./GlassMaterial/GlassMaterial";
+import GlassMaterial from "../../glass/GlassMaterial";
 
 export function GelatinousCube(props) {
   const { nodes, materials } = useGLTF("/gelatinous_cube-transformed.glb");

@@ -9,8 +9,8 @@ Title: Model 52A - Kemps Ridley Sea Turtle (no ID)
 import { useEffect } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Float, useAnimations, useGLTF } from "@react-three/drei";
-import GlassMaterial from "./GlassMaterial/GlassMaterial";
-import TransmissionBubbles from "./TransmissionBubbles";
+import GlassMaterial from "../../glass/GlassMaterial";
+import TransmissionBubbles from "../../bubbles/TransmissionBubbles";
 import * as THREE from "three/webgpu";
 
 const SHAPES_URL = "/aquarium-shapes-transformed.glb";

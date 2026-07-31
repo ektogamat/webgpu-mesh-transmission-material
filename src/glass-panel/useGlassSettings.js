@@ -4,7 +4,7 @@ import {
   getGlassSettingsVersion,
   setGlassSetting,
   subscribeGlassSettings,
-} from '../glassSettings'
+} from '../glass/glassSettings'
 
 export function useGlassSettings() {
   useSyncExternalStore(subscribeGlassSettings, getGlassSettingsVersion)

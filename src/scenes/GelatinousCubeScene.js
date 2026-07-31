@@ -1,6 +1,6 @@
 import { Center } from "@react-three/drei";
-import { GelatinousCube } from "../GelatinousCube";
-import TransmissionBubbles from "../TransmissionBubbles";
+import { GelatinousCube } from "./models/GelatinousCube";
+import TransmissionBubbles from "../bubbles/TransmissionBubbles";
 
 export default function GelatinousCubeScene({ groundY }) {
   return (

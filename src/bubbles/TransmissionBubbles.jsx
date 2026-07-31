@@ -25,7 +25,7 @@ import {
   bubbleSettings,
   subscribeBubbleSettings,
 } from "./bubbleSettings";
-import { TRANSMISSION_BACKDROP_LAYER } from "./transmissionBackdrop";
+import { TRANSMISSION_BACKDROP_LAYER } from "../glass/transmissionBackdrop";
 
 const lightDirScratch = new THREE.Vector3();
 
