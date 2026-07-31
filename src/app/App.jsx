@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import SceneCanvas from "../canvas/Canvas";
 import Overlay from "./Overlay";
+import InfoOverlay from "./InfoOverlay";
 import { GlassPanel } from "../glass-panel/GlassPanel";
 import { applyScenePreset, DEFAULT_SCENE } from "../scenes/scenePresets";
 
@@ -82,6 +83,7 @@ export default function App() {
         onSceneChange={changeScene}
       />
       <GlassPanel />
+      <InfoOverlay />
     </>
   );
 }
