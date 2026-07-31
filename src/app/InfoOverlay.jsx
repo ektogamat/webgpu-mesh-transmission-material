@@ -27,25 +27,46 @@ export default function InfoOverlay() {
 
   return (
     <>
-      <button
-        type="button"
-        className="info-fab"
-        aria-label="About this glass material"
-        aria-expanded={open}
-        aria-controls="info-overlay"
-        onClick={() => setOpen(true)}
-      >
-        <svg
-          className="info-fab-icon"
-          xmlns="http://www.w3.org/2000/svg"
-          width="22"
-          height="22"
-          viewBox="0 0 256 256"
-          aria-hidden="true"
+      <div className="fab-actions">
+        <a
+          className="source-code-fab"
+          href="https://github.com/ektogamat/webgpu-mesh-transmission-material"
+          target="_blank"
+          rel="noreferrer"
         >
-          <path d="M192,96c0,28.51-24.47,52.11-56,55.56V160a8,8,0,0,1-16,0V144a8,8,0,0,1,8-8c26.47,0,48-17.94,48-40s-21.53-40-48-40S80,73.94,80,96a8,8,0,0,1-16,0c0-30.88,28.71-56,64-56S192,65.12,192,96Zm-64,96a16,16,0,1,0,16,16A16,16,0,0,0,128,192Z" />
-        </svg>
-      </button>
+          <svg
+            className="source-code-fab-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 256 256"
+            aria-hidden="true"
+          >
+            <path d="M69.12,94.15,28.5,128l40.62,33.85a8,8,0,1,1-10.24,12.29l-48-40a8,8,0,0,1,0-12.29l48-40a8,8,0,0,1,10.24,12.3Zm176,27.7-48-40a8,8,0,1,0-10.24,12.3L227.5,128l-40.62,33.85a8,8,0,1,0,10.24,12.29l48-40a8,8,0,0,0,0-12.29ZM162.73,32.48a8,8,0,0,0-10.25,4.79l-64,176a8,8,0,0,0,4.79,10.26A8.14,8.14,0,0,0,96,224a8,8,0,0,0,7.52-5.27l64-176A8,8,0,0,0,162.73,32.48Z" />
+          </svg>
+          <span>Source code</span>
+        </a>
+
+        <button
+          type="button"
+          className="info-fab"
+          aria-label="About this glass material"
+          aria-expanded={open}
+          aria-controls="info-overlay"
+          onClick={() => setOpen(true)}
+        >
+          <svg
+            className="info-fab-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            width="22"
+            height="22"
+            viewBox="0 0 256 256"
+            aria-hidden="true"
+          >
+            <path d="M192,96c0,28.51-24.47,52.11-56,55.56V160a8,8,0,0,1-16,0V144a8,8,0,0,1,8-8c26.47,0,48-17.94,48-40s-21.53-40-48-40S80,73.94,80,96a8,8,0,0,1-16,0c0-30.88,28.71-56,64-56S192,65.12,192,96Zm-64,96a16,16,0,1,0,16,16A16,16,0,0,0,128,192Z" />
+          </svg>
+        </button>
+      </div>
 
       <div
         id="info-overlay"

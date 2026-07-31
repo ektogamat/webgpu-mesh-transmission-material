@@ -372,24 +372,25 @@ canvas {
 
 /* —— Info FAB + fullscreen overlay —— */
 
-.info-fab {
+.fab-actions {
   position: fixed;
   right: max(56px, env(safe-area-inset-right));
   bottom: max(64px, calc(48px + env(safe-area-inset-bottom)));
   z-index: 9999;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: all;
+}
+
+.info-fab,
+.source-code-fab {
   border: 1px solid rgba(255, 255, 255, 0.22);
   background: rgba(8, 18, 20, 0.55);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   color: rgba(255, 255, 255, 0.9);
   cursor: pointer;
-  pointer-events: all;
   transition:
     background 0.2s ease,
     border-color 0.2s ease,
@@ -397,19 +398,46 @@ canvas {
     color 0.2s ease;
 }
 
-.info-fab:hover {
+.info-fab {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+}
+
+.source-code-fab {
+  height: 44px;
+  padding: 0 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  font-family: 'Rubik', sans-serif;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.info-fab:hover,
+.source-code-fab:hover {
   background: rgba(255, 255, 255, 0.92);
   border-color: rgba(255, 255, 255, 0.92);
   color: rgb(4, 72, 104);
   transform: scale(1.05);
 }
 
-.info-fab:focus-visible {
+.info-fab:focus-visible,
+.source-code-fab:focus-visible {
   outline: 2px solid rgba(255, 255, 255, 0.85);
   outline-offset: 3px;
 }
 
-.info-fab-icon {
+.info-fab-icon,
+.source-code-fab-icon {
   display: block;
   fill: currentColor;
 }
@@ -594,11 +622,21 @@ canvas {
 }
 
 @media only screen and (max-width: 800px) {
-  .info-fab {
+  .fab-actions {
     right: max(28px, env(safe-area-inset-right));
     bottom: max(48px, calc(32px + env(safe-area-inset-bottom)));
+    gap: 8px;
+  }
+
+  .info-fab {
     width: 40px;
     height: 40px;
+  }
+
+  .source-code-fab {
+    height: 40px;
+    padding: 0 13px;
+    font-size: 0.55rem;
   }
 
   .info-overlay-header {
