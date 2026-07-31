@@ -15,11 +15,15 @@ import {
   mix,
   pow,
   max,
+  abs,
   select,
   div,
-  rand,
+  int,
+  cross,
+  dFdx,
+  dFdy,
+  screenCoordinate,
   screenSize,
-  textureBicubicLevel,
   cameraPosition,
   cameraViewMatrix,
   cameraProjectionMatrix,
@@ -33,10 +37,27 @@ import {
   roughness,
   triNoise3D,
   DFGLUT,
-  frontFacing,
+  dispersion,
+  interleavedGradientNoise,
+  vogelDiskSample,
 } from "three/tsl";
 
 const MAX_TRANSMISSION_SAMPLES = 16;
+const SPECTRAL_LOBE_WIDTH = 1.0;
+const PI2 = 6.28318530718;
+
+const spectralWeight = Fn(([t]) => {
+  const x = t.mul(3.0);
+  const lobeWidth = float(SPECTRAL_LOBE_WIDTH);
+  const r = max(float(0), float(1).sub(abs(x.sub(0.5)).div(lobeWidth)));
+  const g = max(float(0), float(1).sub(abs(x.sub(1.5)).div(lobeWidth)));
+  const b = max(float(0), float(1).sub(abs(x.sub(2.5)).div(lobeWidth)));
+  return vec3(r, g, b);
+}).setLayout({
+  name: "spectralWeight",
+  type: "vec3",
+  inputs: [{ name: "t", type: "float" }],
+});
 
 const getVolumeTransmissionRay = Fn(
   ([n, v, thicknessVal, iorVal, modelMatrix]) => {
@@ -91,13 +112,55 @@ const volumeAttenuation = Fn(
   ],
 });
 
+const refractionCoordsFor = Fn(
+  ([
+    n,
+    v,
+    iorVal,
+    thicknessVal,
+    position,
+    modelMatrix,
+    viewMatrix,
+    projMatrix,
+  ]) => {
+    const transmissionRay = getVolumeTransmissionRay(
+      n,
+      v,
+      thicknessVal,
+      iorVal,
+      modelMatrix,
+    );
+    const refractedRayExit = position.add(transmissionRay);
+    const ndcPos = projMatrix.mul(viewMatrix.mul(vec4(refractedRayExit, 1.0)));
+    const coords = vec2(ndcPos.xy.div(ndcPos.w)).toVar();
+    coords.addAssign(1.0);
+    coords.divAssign(2.0);
+    coords.assign(vec2(coords.x, coords.y.oneMinus()));
+    return coords;
+  },
+);
+
+// Width, in backdrop texels, of the area this pixel's refracted tap covers.
+// `.level()` needs an explicit value here rather than relying on the GPU's
+// own implicit derivative: that implicit path only sees a well-defined
+// screen-space gradient outside of dynamic control flow, and inside the
+// sample Loop below it produced garbage per-pixel LOD values — visible as
+// speckle, worse than the flat mip-0 read it was meant to replace. Measuring
+// it once here, before the loop, keeps the derivative in real uniform flow.
+function backdropFootprintLod(coords) {
+  const coordsPx = coords.mul(screenSize);
+  const footprint = max(length(dFdx(coordsPx)), length(dFdy(coordsPx)));
+  return log2(max(footprint, 1.0));
+}
+
 function createGetTransmissionSample(backdropTextureNode) {
-  return Fn(([fragCoord, roughnessVal, iorVal]) => {
-    const sharpSample = backdropTextureNode.sample(fragCoord);
+  return Fn(([fragCoord, roughnessVal, iorVal, minLod]) => {
+    // A single hardware trilinear tap instead of a bicubic reconstruction:
+    // select() would evaluate both branches, so the bicubic cost was paid on
+    // every sample even at roughness 0, where its result was discarded.
     const roughnessLod = applyIorToRoughness(roughnessVal, iorVal);
-    const lod = log2(screenSize.x).mul(roughnessLod);
-    const blurredSample = textureBicubicLevel(sharpSample, lod);
-    return select(roughnessLod.greaterThan(0.001), blurredSample, sharpSample);
+    const lod = max(log2(screenSize.x).mul(roughnessLod), minLod);
+    return backdropTextureNode.sample(fragCoord).level(lod);
   });
 }
 
@@ -109,38 +172,42 @@ function createRefractSample(getTransmissionSample) {
       roughnessVal,
       iorVal,
       thicknessVal,
-      smearUV,
       position,
       modelMatrix,
       viewMatrix,
       projMatrix,
+      minLod,
     ]) => {
-      const transmissionRay = getVolumeTransmissionRay(
+      const coords = refractionCoordsFor(
         n,
         v,
-        thicknessVal,
         iorVal,
+        thicknessVal,
+        position,
         modelMatrix,
+        viewMatrix,
+        projMatrix,
       );
-      const refractedRayExit = position.add(transmissionRay);
-      const ndcPos = projMatrix.mul(
-        viewMatrix.mul(vec4(refractedRayExit, 1.0)),
-      );
-      const refractionCoords = vec2(ndcPos.xy.div(ndcPos.w)).toVar();
-      refractionCoords.addAssign(1.0);
-      refractionCoords.divAssign(2.0);
-      refractionCoords.assign(
-        vec2(refractionCoords.x, refractionCoords.y.oneMinus()),
-      );
-      refractionCoords.addAssign(smearUV);
 
-      // Roughness drives mip LOD blur on the backdrop (MTM / physical path)
-      return getTransmissionSample(refractionCoords, roughnessVal, iorVal);
+      return getTransmissionSample(coords, roughnessVal, iorVal, minLod);
     },
   );
 }
 
-export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
+export function createMtmVolumeRefraction(
+  backdropTextureNode,
+  uniforms,
+  requestedSamples = 10,
+  { spectral = false } = {},
+) {
+  // Baked into the loop bounds so unused iterations are not executed at all.
+  // The uniform variant always ran MAX_TRANSMISSION_SAMPLES times and masked
+  // the surplus with a multiply.
+  const samples = Math.min(
+    MAX_TRANSMISSION_SAMPLES,
+    Math.max(1, Math.round(requestedSamples)),
+  );
+
   const getTransmissionSample =
     createGetTransmissionSample(backdropTextureNode);
   const refractSample = createRefractSample(getTransmissionSample);
@@ -157,19 +224,17 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
     const viewMatrix = cameraViewMatrix;
     const projMatrix = cameraProjectionMatrix;
     const iorVal = uniforms.ior;
-    const thicknessVal = select(
-      frontFacing,
-      uniforms.thickness,
-      uniforms.backsideThickness,
-    );
+    const thicknessVal = uniforms.thickness;
     const attColor = uniforms.attenuationColor;
     const attDistance = uniforms.attenuationDistance;
-    const sampleCount = uniforms.samples;
+    const sampleCount = float(samples);
 
     const transmissionAccum = vec3(0.0).toVar();
-    const runningSeed = float(0.0).toVar();
-    const randomCoords = rand(runningSeed);
-    runningSeed.addAssign(1.0);
+    const weightAccum = vec3(0.0).toVar();
+    const randomCoords = interleavedGradientNoise(screenCoordinate.xy);
+    const phi = interleavedGradientNoise(
+      screenCoordinate.xy.add(vec2(17.0, 31.0)),
+    ).mul(PI2);
 
     const thicknessSmear = thicknessVal.mul(
       max(pow(roughnessVal, 0.33), uniforms.anisotropicBlur),
@@ -190,94 +255,131 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
       ),
     );
 
+    // three.js PhysicalLightingModel dispersion — per-channel IOR spread
+    const halfSpread = iorVal.sub(1.0).mul(dispersion.mul(0.025));
+    const iorR = iorVal.sub(halfSpread);
+    const iorG = iorVal;
+    const iorB = iorVal.add(halfSpread);
+
+    // Measured once from the un-jittered geometric normal/thickness, in real
+    // uniform control flow — see backdropFootprintLod for why this can't be
+    // measured per sample inside the loop below.
+    const refractionLod = backdropFootprintLod(
+      refractionCoordsFor(
+        n,
+        v,
+        iorVal,
+        thicknessVal,
+        position,
+        modelMatrix,
+        viewMatrix,
+        projMatrix,
+      ),
+    );
+
+    // Branchless orthonormal basis for roughness jitter — no mesh tangents needed.
+    const basisUp = abs(n.z)
+      .lessThan(0.999)
+      .select(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0));
+    const tangent = normalize(cross(basisUp, n));
+    const bitangent = cross(n, tangent);
+    const roughnessScale = roughnessVal.mul(roughnessVal).mul(2.0);
+
     Loop(
       {
         start: 0,
-        end: MAX_TRANSMISSION_SAMPLES,
+        end: samples,
         type: "float",
         condition: "<",
       },
       ({ i }) => {
-        const active = float(i.lessThan(sampleCount));
-
-        const jx = rand(runningSeed.addAssign(1.0)).sub(0.5);
-        const jy = rand(runningSeed.addAssign(1.0)).sub(0.5);
-        const jz = rand(runningSeed.addAssign(1.0)).sub(0.5);
-        const jlen = pow(rand(runningSeed.addAssign(1.0)), 0.33);
-        const jitter = normalize(vec3(jx, jy, jz)).mul(jlen);
+        const disk = vogelDiskSample(int(i), int(samples), phi);
+        const jitter = tangent.mul(disk.x).add(bitangent.mul(disk.y));
 
         const sampleNorm = normalize(
-          n
-            .add(roughnessVal.mul(roughnessVal).mul(2.0).mul(jitter))
-            .add(distortionNormal),
+          n.add(roughnessScale.mul(jitter)).add(distortionNormal),
         );
 
+        // Phase of the thickness-smear sweep. A white-noise hash here offsets
+        // each pixel's backdrop tap by a couple of pixels at random, which
+        // speckles high-contrast backdrops, so it uses an ordered dither.
         const sampleOffset = i.add(randomCoords).div(sampleCount);
         const sampleThickness = thicknessVal.add(
           thicknessSmear.mul(sampleOffset),
         );
-        // UV smear scaled by anisotropicBlur — readable even when modelScale is small
-        const smearUV = vec2(
-          uniforms.anisotropicBlur.mul(sampleOffset).mul(0.04),
-          uniforms.anisotropicBlur.mul(sampleOffset).mul(-0.02),
-        );
 
-        const iorR = iorVal;
-        const iorG = iorVal.mul(
-          float(1.0).add(uniforms.chromaticAberration.mul(sampleOffset)),
-        );
-        const iorB = iorVal.mul(
-          float(1.0).add(
-            uniforms.chromaticAberration.mul(2.0).mul(sampleOffset),
-          ),
-        );
+        if (spectral) {
+          // Every pixel walks the same stratified spectrum. Randomising the
+          // phase per pixel trades banding for chroma noise, which reads as
+          // coloured speckle against a high-contrast backdrop.
+          const t = i.add(0.5).div(sampleCount);
+          const iorT = mix(iorR, iorB, t);
+          const w = spectralWeight(t);
+          const sample = refractSample(
+            sampleNorm,
+            v,
+            roughnessVal,
+            iorT,
+            sampleThickness,
+            position,
+            modelMatrix,
+            viewMatrix,
+            projMatrix,
+            refractionLod,
+          );
 
-        const sampleR = refractSample(
-          sampleNorm,
-          v,
-          roughnessVal,
-          iorR,
-          sampleThickness,
-          smearUV,
-          position,
-          modelMatrix,
-          viewMatrix,
-          projMatrix,
-        ).r;
+          transmissionAccum.addAssign(sample.rgb.mul(w));
+          weightAccum.addAssign(w);
+        } else {
+          const sampleR = refractSample(
+            sampleNorm,
+            v,
+            roughnessVal,
+            iorR,
+            sampleThickness,
+            position,
+            modelMatrix,
+            viewMatrix,
+            projMatrix,
+            refractionLod,
+          ).r;
 
-        const sampleG = refractSample(
-          sampleNorm,
-          v,
-          roughnessVal,
-          iorG,
-          sampleThickness,
-          smearUV,
-          position,
-          modelMatrix,
-          viewMatrix,
-          projMatrix,
-        ).g;
+          const sampleG = refractSample(
+            sampleNorm,
+            v,
+            roughnessVal,
+            iorG,
+            sampleThickness,
+            position,
+            modelMatrix,
+            viewMatrix,
+            projMatrix,
+            refractionLod,
+          ).g;
 
-        const sampleB = refractSample(
-          sampleNorm,
-          v,
-          roughnessVal,
-          iorB,
-          sampleThickness,
-          smearUV,
-          position,
-          modelMatrix,
-          viewMatrix,
-          projMatrix,
-        ).b;
+          const sampleB = refractSample(
+            sampleNorm,
+            v,
+            roughnessVal,
+            iorB,
+            sampleThickness,
+            position,
+            modelMatrix,
+            viewMatrix,
+            projMatrix,
+            refractionLod,
+          ).b;
 
-        transmissionAccum.addAssign(
-          vec3(sampleR, sampleG, sampleB).mul(active),
-        );
+          transmissionAccum.addAssign(vec3(sampleR, sampleG, sampleB));
+        }
       },
     );
 
-    transmissionAccum.divAssign(sampleCount);
+    if (spectral) {
+      transmissionAccum.divAssign(max(weightAccum, vec3(1e-4)));
+    } else {
+      transmissionAccum.divAssign(sampleCount);
+    }
 
     const transmissionRay = getVolumeTransmissionRay(
       n,
@@ -293,22 +395,26 @@ export function createMtmVolumeRefraction(backdropTextureNode, uniforms) {
     const dotNV = n.dot(v).clamp();
     const fab = DFGLUT({ dotNV, roughness: roughnessVal });
     const F = specColor.mul(fab.x).add(specF90.mul(fab.y));
-    const transmittanceFactor = diffuse.r
-      .add(diffuse.g)
-      .add(diffuse.b)
-      .div(3.0);
 
     const rgb = F.oneMinus().mul(attenuatedColor);
-    return vec4(rgb.x, rgb.y, rgb.z, float(1.0).sub(transmittanceFactor));
+    // Opaque backdrop buffer — matches three.js getIBLVolumeRefraction alpha (~1.0)
+    return vec4(rgb.x, rgb.y, rgb.z, float(1.0));
   });
 }
 
-export function buildTransmissionBackdropNode(backdropTextureNode, uniforms) {
+export function buildTransmissionBackdropNode(
+  backdropTextureNode,
+  uniforms,
+  requestedSamples = 10,
+  { spectral = false } = {},
+) {
   if (!backdropTextureNode) return null;
 
   const mtmVolumeRefraction = createMtmVolumeRefraction(
     backdropTextureNode,
     uniforms,
+    requestedSamples,
+    { spectral },
   );
 
   return mtmVolumeRefraction();

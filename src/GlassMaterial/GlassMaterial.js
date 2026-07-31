@@ -1,11 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { uniform } from "three/tsl";
 import { glassSettings, applyGlassSettings } from "../glassSettings";
 import {
+  captureTransmissionBackdrop,
   getTransmissionBackdropTextureNode,
-  ensureTransmissionBackdrop,
+  registerTransmissionGlassMaterial,
+  unregisterTransmissionGlassMaterial,
 } from "../transmissionBackdrop";
 import { buildTransmissionBackdropNode } from "./transmissionNodes";
 import TransmissionPhysicalLightingModel from "./TransmissionPhysicalLightingModel";
@@ -14,6 +16,7 @@ class GlassPhysicalNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   constructor(parameters) {
     super(parameters);
     this.transmissionBackdropNode = null;
+    this.isTransmissionGlassMaterial = true;
   }
 
   setupLightingModel() {
@@ -30,10 +33,12 @@ class GlassPhysicalNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
 
 export default function GlassMaterial({ materialName = "Glass" } = {}) {
   const { scene, camera, gl } = useThree();
+  const [compiledSamples, setCompiledSamples] = useState(glassSettings.samples);
+  const [compiledSpectral, setCompiledSpectral] = useState(
+    glassSettings.spectralDispersion,
+  );
 
   const { material, uniforms } = useMemo(() => {
-    ensureTransmissionBackdrop(scene, camera, gl);
-
     const uTime = uniform(0);
     const uTransmission = uniform(glassSettings.transmission);
 
@@ -42,7 +47,6 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
       thickness: uniform(glassSettings.thickness),
       backsideThickness: uniform(glassSettings.backsideThickness),
       samples: uniform(glassSettings.samples),
-      chromaticAberration: uniform(glassSettings.chromaticAberration),
       anisotropicBlur: uniform(glassSettings.anisotropicBlur),
       distortion: uniform(glassSettings.distortion),
       distortionScale: uniform(glassSettings.distortionScale),
@@ -52,7 +56,7 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
       time: uTime,
     };
 
-    const material = new GlassPhysicalNodeMaterial({
+    const nextMaterial = new GlassPhysicalNodeMaterial({
       name: materialName,
       color: new THREE.Color(glassSettings.color),
       roughness: glassSettings.roughness,
@@ -60,7 +64,7 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
       ior: glassSettings.ior,
       thickness: glassSettings.thickness,
       transmission: 0,
-      dispersion: 0,
+      dispersion: glassSettings.dispersion,
       attenuationDistance: glassSettings.attenuationDistance,
       attenuationColor: new THREE.Color(glassSettings.attenuationColor),
       envMapIntensity: glassSettings.envMapIntensity,
@@ -79,34 +83,59 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
       sheenColor: new THREE.Color(glassSettings.sheenColor),
       anisotropy: glassSettings.anisotropy,
       anisotropyRotation: glassSettings.anisotropyRotation,
-      side: glassSettings.backside ? THREE.DoubleSide : THREE.FrontSide,
+      side: THREE.FrontSide,
+      forceSinglePass: glassSettings.forceSinglePass,
     });
 
-    material.transmissionNode = uTransmission;
-    material.thicknessNode = transmissionUniforms.thickness;
-    material.iorNode = transmissionUniforms.ior;
-    material.attenuationDistanceNode =
+    nextMaterial.transmissionUniforms = transmissionUniforms;
+    nextMaterial.transmissionNode = uTransmission;
+    nextMaterial.thicknessNode = transmissionUniforms.thickness;
+    nextMaterial.iorNode = transmissionUniforms.ior;
+    nextMaterial.attenuationDistanceNode =
       transmissionUniforms.attenuationDistance;
-    material.attenuationColorNode = transmissionUniforms.attenuationColor;
+    nextMaterial.attenuationColorNode = transmissionUniforms.attenuationColor;
 
-    const backdropTextureNode = getTransmissionBackdropTextureNode();
-    material.transmissionBackdropNode = buildTransmissionBackdropNode(
+    const backdropTextureNode = getTransmissionBackdropTextureNode(gl);
+    nextMaterial.transmissionBackdropNode = buildTransmissionBackdropNode(
       backdropTextureNode,
       transmissionUniforms,
+      compiledSamples,
+      { spectral: compiledSpectral },
     );
 
-    const uniforms = {
-      uTime,
-      transmission: uTransmission,
-      transmissionParams: transmissionUniforms,
-    };
+    registerTransmissionGlassMaterial(nextMaterial, scene, camera, gl);
 
-    return { material, uniforms };
-  }, [materialName, scene, camera, gl]);
+    return {
+      material: nextMaterial,
+      uniforms: {
+        uTime,
+        transmission: uTransmission,
+        transmissionParams: transmissionUniforms,
+      },
+    };
+  }, [materialName, scene, camera, gl, compiledSamples, compiledSpectral]);
+
+  useEffect(() => {
+    return () => {
+      unregisterTransmissionGlassMaterial(material, gl);
+    };
+  }, [material, gl]);
+
+  useFrame((state) => {
+    captureTransmissionBackdrop(gl, scene, camera, state.clock.elapsedTime);
+  }, -1);
 
   useFrame((state, dt) => {
     uniforms.uTime.value += dt;
     applyGlassSettings(material, uniforms);
+
+    if (glassSettings.samples !== compiledSamples) {
+      setCompiledSamples(glassSettings.samples);
+    }
+
+    if (glassSettings.spectralDispersion !== compiledSpectral) {
+      setCompiledSpectral(glassSettings.spectralDispersion);
+    }
   });
 
   return <primitive object={material} attach="material" />;

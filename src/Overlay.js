@@ -1,30 +1,15 @@
-import { useEffect, useState } from "react";
-import { inspectorSettings } from "./inspectorSettings";
+import { SCENE_PRESETS } from "./scenePresets";
 
-export default function Overlay() {
-  const [inspectorVisible, setInspectorVisible] = useState(false);
-  const isDev = import.meta.env.DEV;
+const SCENES = Object.entries(SCENE_PRESETS).map(([id, preset]) => ({
+  id,
+  label: preset.label,
+}));
 
-  useEffect(() => {
-    if (!isDev) return;
-
-    const syncInspector = () => {
-      setInspectorVisible((prev) =>
-        prev === inspectorSettings.visible ? prev : inspectorSettings.visible,
-      );
-    };
-
-    const id = window.setInterval(syncInspector, 200);
-    return () => window.clearInterval(id);
-  }, [isDev]);
-
-  const toggleInspector = () => {
-    inspectorSettings.toggle();
-    setInspectorVisible(inspectorSettings.visible);
-  };
+export default function Overlay({ scene, onSceneChange }) {
+  const onDark = SCENE_PRESETS[scene]?.uiOnDark ?? false;
 
   return (
-    <div className="container">
+    <div className={`container${onDark ? " container--on-dark" : ""}`}>
       <header className="site-header ui-chrome">
         <div className="header-actions">
           <h3
@@ -48,21 +33,24 @@ export default function Overlay() {
 
       <div className="bottom-bar ui-chrome">
         <div className="bottom-bar-copy">
-          <h1>Gelatinous Cube</h1>
-          <span className="bottom-bar-badge">WebGPU Glass Transmission</span>
-          <p className="bottom-bar-hint">Drag to orbit · auto-rotate enabled</p>
+          <h1>WEGPU GLASS MATERIAL</h1>
+          <span className="bottom-bar-badge">MESH TRANSMISSION MATERIAL FOR R3F</span>
+        </div>
+        <div className="scene-switcher" aria-label="Choose scene">
+          {SCENES.map(({ id, label }) => (
+            <button
+              key={id}
+              className="scene-switcher-button"
+              data-active={scene === id}
+              aria-pressed={scene === id}
+              onClick={() => onSceneChange(id)}
+              type="button"
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
-
-      {isDev && (
-        <button
-          className="ctaButton contact soundToggle inspector-toggle ui-chrome"
-          onClick={toggleInspector}
-          type="button"
-        >
-          {inspectorVisible ? "HIDE INSPECTOR" : "SHOW INSPECTOR"}
-        </button>
-      )}
     </div>
   );
 }
