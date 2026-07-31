@@ -43,6 +43,7 @@ const defaults = {
   sheen: 0,
   sheenRoughness: 0.29,
   sheenColor: '#ffffff',
+  spectralDispersion: false,
 }
 
 export const glassDefaults = Object.freeze({ ...defaults })
