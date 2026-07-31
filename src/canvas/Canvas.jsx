@@ -9,6 +9,7 @@ import ShaderCompileGate from "./ShaderCompileGate";
 import SceneBackground from "../scenes/SceneBackground";
 import SceneEnvironmentIntensity from "../scenes/SceneEnvironmentIntensity";
 import { SCENE_PRESETS, DEFAULT_SCENE } from "../scenes/scenePresets";
+import { glassSettings } from "../glass/glassSettings";
 import { createWebGPURenderer } from "./createWebGPURenderer";
 
 export default function SceneCanvas({
@@ -47,13 +48,12 @@ export default function SceneCanvas({
         dampingFactor={0.1}
         maxPolarAngle={Math.PI / 2}
         autoRotate
-        autoRotateSpeed={0.05}
+        autoRotateSpeed={0.1}
       />
       <Suspense fallback={null}>
         {useSolidBackground && (
           <SceneBackground color={preset.solidBackground} />
         )}
-        <SceneEnvironmentIntensity />
         <ambientLight intensity={preset.ambientIntensity} />
         <SceneLighting key={scene} sceneKey={scene} light={preset.light} />
 
@@ -65,7 +65,9 @@ export default function SceneCanvas({
           background={!useSolidBackground}
           backgroundBlurriness={preset.backgroundBlurriness}
           backgroundIntensity={environment.backgroundIntensity}
+          environmentIntensity={glassSettings.envMapIntensity}
         />
+        <SceneEnvironmentIntensity />
 
         <ShaderCompileGate sceneKey={scene} onCompiled={handleCompiled} />
       </Suspense>
