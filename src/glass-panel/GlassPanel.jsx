@@ -119,7 +119,13 @@ export function GlassPanel() {
         </div>
       </div>
       <div className="glass-panel__content">
-        <Folder label="Optics" defaultOpen={true}>
+        <RefractionChart
+          ior={values.ior}
+          dispersion={values.dispersion}
+          thickness={values.thickness}
+        />
+
+        <Folder label="Optics" defaultOpen={false}>
           <GlassColor settingKey="color" values={values} update={update} />
           <GlassSlider settingKey="ior" values={values} update={update} />
           <GlassSlider settingKey="thickness" values={values} update={update} />
@@ -132,12 +138,6 @@ export function GlassPanel() {
           <GlassSlider settingKey="attenuationDistance" values={values} update={update} />
           <GlassColor settingKey="attenuationColor" values={values} update={update} />
         </Folder>
-
-        <RefractionChart
-          ior={values.ior}
-          dispersion={values.dispersion}
-          thickness={values.thickness}
-        />
 
         <Folder label="Surface" defaultOpen={false}>
           <GlassSlider settingKey="roughness" values={values} update={update} />
