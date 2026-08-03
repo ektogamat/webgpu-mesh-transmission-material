@@ -3,6 +3,8 @@ import { useThree, useFrame } from "@react-three/fiber";
 import * as THREE from "three/webgpu";
 import { pass, uv, float, Fn } from "three/tsl";
 import { bloom } from "three/addons/tsl/display/BloomNode.js";
+import { smaa } from "three/addons/tsl/display/SMAANode.js";
+
 
 export default function Effects() {
   const { scene, camera, gl } = useThree();
@@ -20,8 +22,9 @@ export default function Effects() {
     });
     composite = composite.mul(vignette());
 
+    // SMAA before any sRGB conversion on the final composite
     const pipeline = new THREE.RenderPipeline(gl);
-    pipeline.outputNode = composite;
+    pipeline.outputNode = smaa(composite);
 
     return pipeline;
   }, [scene, camera, gl]);

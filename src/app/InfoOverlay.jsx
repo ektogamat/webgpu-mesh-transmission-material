@@ -28,11 +28,13 @@ export default function InfoOverlay() {
   return (
     <>
       <div className="fab-actions">
-        <a
-          className="source-code-fab"
-          href="https://github.com/ektogamat/webgpu-mesh-transmission-material"
-          target="_blank"
-          rel="noreferrer"
+        <button
+          type="button"
+          className="source-code-fab is-disabled"
+          aria-disabled="true"
+          aria-label="Source code coming soon.."
+          data-tooltip="source code coming soon.."
+          onClick={(event) => event.preventDefault()}
         >
           <svg
             className="source-code-fab-icon"
@@ -45,7 +47,7 @@ export default function InfoOverlay() {
             <path d="M69.12,94.15,28.5,128l40.62,33.85a8,8,0,1,1-10.24,12.29l-48-40a8,8,0,0,1,0-12.29l48-40a8,8,0,0,1,10.24,12.3Zm176,27.7-48-40a8,8,0,1,0-10.24,12.3L227.5,128l-40.62,33.85a8,8,0,1,0,10.24,12.29l48-40a8,8,0,0,0,0-12.29ZM162.73,32.48a8,8,0,0,0-10.25,4.79l-64,176a8,8,0,0,0,4.79,10.26A8.14,8.14,0,0,0,96,224a8,8,0,0,0,7.52-5.27l64-176A8,8,0,0,0,162.73,32.48Z" />
           </svg>
           <span>Source code</span>
-        </a>
+        </button>
 
         <button
           type="button"
@@ -157,6 +159,123 @@ export default function InfoOverlay() {
                 transmission that used to feel impossible in the browser,
                 finally within reach.
               </p>
+            </section>
+
+            <section>
+              <h3>References</h3>
+              <p>
+                Built on techniques and projects that made this possible:
+              </p>
+              <ul className="info-overlay-links">
+                <li>
+                  <a
+                    href="https://github.com/pmndrs/drei"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    @react-three/drei — MeshTransmissionMaterial
+                  </a>
+                  <span>
+                    {" "}
+                    — the classic WebGL glass this demo reimagines for WebGPU
+                  </span>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/mrdoob/three.js"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    three.js
+                  </a>
+                  <span>
+                    {" "}
+                    — WebGPU renderer, NodeMaterial / TSL, physical lighting
+                  </span>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/mrdoob/three.js/blob/master/examples/webgpu_backdrop.html"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    webgpu_backdrop
+                  </a>
+                  {", "}
+                  <a
+                    href="https://github.com/mrdoob/three.js/blob/master/examples/webgpu_backdrop_area.html"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    backdrop_area
+                  </a>
+                  {", "}
+                  <a
+                    href="https://github.com/mrdoob/three.js/blob/master/examples/webgpu_backdrop_water.html"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    backdrop_water
+                  </a>
+                  {", "}
+                  <a
+                    href="https://github.com/mrdoob/three.js/blob/master/examples/webgpu_reflection_blurred.html"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    reflection_blurred
+                  </a>
+                  <span> — Three.js WebGPU examples for transmission, blur, and depth</span>
+                </li>
+                <li>
+                  <a
+                    href="https://threejs.org/docs/TSL.html"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Three.js Shading Language (TSL)
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/pmndrs/react-three-fiber"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    React Three Fiber
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/pmndrs/examples/tree/main/demos/aquarium"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    pmndrs aquarium demo
+                  </a>
+                  <span> — aquarium scene</span>
+                </li>
+                <li>
+                  <a
+                    href="https://sketchfab.com/3d-models/gelatinous-cube-e08385238f4d4b59b012233a9fbdca21"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Gelatinous Cube
+                  </a>
+                  <span> by glenatron (CC-BY-NC-4.0)</span>
+                </li>
+                <li>
+                  <a
+                    href="https://github.com/mrdoob/three.js/blob/master/examples/models/gltf/ShaderBall2.glb"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    ShaderBall
+                  </a>
+                  <span> — three.js example model</span>
+                </li>
+              </ul>
             </section>
 
             <footer className="info-overlay-footer">

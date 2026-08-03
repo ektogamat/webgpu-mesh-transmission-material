@@ -31,7 +31,7 @@ export default function SceneCanvas({
   return (
     <Canvas
       shadows
-      dpr={1}
+      dpr={[1, 1.5]}
       camera={preset.camera}
       gl={createWebGPURenderer}
       // Freeze the render loop while compiling so the first frame cannot
