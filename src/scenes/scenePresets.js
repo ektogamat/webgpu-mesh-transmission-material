@@ -124,7 +124,7 @@ export const SCENE_PRESETS = {
       thickness: 3,
       backside: true,
       backsideThickness: 0,
-      samples: 8,
+      samples: 4,
       dispersion: 0.8,
       backsideResolutionScale: 0.75,
       anisotropicBlur: 0.1,
