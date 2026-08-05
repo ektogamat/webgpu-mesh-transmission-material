@@ -10,7 +10,7 @@ const defaults = {
   backside: true,
   backsideThickness: 1.5,
   transmission: 1,
-  samples: 8,
+  samples: 5,
   anisotropicBlur: 0.47,
   backdropResolutionScale: 0.75,
   backsideResolutionScale: 0.5,

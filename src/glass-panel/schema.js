@@ -24,7 +24,7 @@ export const GLASS_CONTROLS = {
   distortionScale: { min: 0, max: 2, step: 0.01, label: 'Distortion Scale' },
   temporalDistortion: { min: 0, max: 1, step: 0.01, label: 'Temporal Distortion' },
 
-  samples: { min: 1, max: 16, step: 1, label: 'Samples' },
+  samples: { min: 1, max: 5, step: 1, label: 'Samples' },
   backside: { label: 'Backside' },
   backsideThickness: { min: 0, max: 10, step: 0.1, label: 'Backside Thickness' },
   backdropResolutionScale: { min: 0.25, max: 1, step: 0.05, label: 'Backdrop Resolution Scale' },
