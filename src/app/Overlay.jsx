@@ -46,21 +46,23 @@ export default function Overlay({ scene, compiling, onSceneChange }) {
             MESH TRANSMISSION MATERIAL FOR R3F
           </span>
         </div>
-        <div className="scene-switcher" aria-label="Choose scene">
-          {SCENES.map(({ id, label }) => (
-            <button
-              key={id}
-              className="scene-switcher-button"
-              data-active={scene === id}
-              aria-pressed={scene === id}
-              disabled={compiling}
-              onClick={() => onSceneChange(id)}
-              type="button"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {SCENES.length > 1 && (
+          <div className="scene-switcher" aria-label="Choose scene">
+            {SCENES.map(({ id, label }) => (
+              <button
+                key={id}
+                className="scene-switcher-button"
+                data-active={scene === id}
+                aria-pressed={scene === id}
+                disabled={compiling}
+                onClick={() => onSceneChange(id)}
+                type="button"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

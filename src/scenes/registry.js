@@ -1,29 +1,16 @@
-import GelatinousCubeScene from "./GelatinousCubeScene";
-import AquariumScene from "./AquariumScene";
-import ShaderBallScene from "./ShaderBallScene";
+import PebblesScene from "./PebblesScene";
 
 export const SCENE_REGISTRY = {
-  gelatinousCube: {
-    id: "gelatinousCube",
-    Component: GelatinousCubeScene,
-    getProps: (preset) => ({ groundY: preset.ground.y }),
-  },
-  aquarium: {
-    id: "aquarium",
-    Component: AquariumScene,
-    getProps: () => ({}),
-  },
-  shaderBall: {
-    id: "shaderBall",
-    Component: ShaderBallScene,
+  pebbles: {
+    id: "pebbles",
+    Component: PebblesScene,
     getProps: (preset) => ({
       ground: preset.ground,
       checker: preset.checker,
-      modelScale: preset.modelScale,
     }),
   },
 };
 
 export function getSceneEntry(sceneId) {
-  return SCENE_REGISTRY[sceneId] ?? SCENE_REGISTRY.gelatinousCube;
+  return SCENE_REGISTRY[sceneId] ?? SCENE_REGISTRY.pebbles;
 }

@@ -35,7 +35,7 @@ class GlassPhysicalNodeMaterial extends THREE.MeshPhysicalNodeMaterial {
   }
 }
 
-export default function GlassMaterial({ materialName = "Glass" } = {}) {
+export function useGlassMaterial(materialName = "Glass") {
   const { scene, camera, gl } = useThree();
   const [compiledSamples, setCompiledSamples] = useState(glassSettings.samples);
   const [compiledSpectral, setCompiledSpectral] = useState(
@@ -148,5 +148,10 @@ export default function GlassMaterial({ materialName = "Glass" } = {}) {
     }
   });
 
+  return material;
+}
+
+export default function GlassMaterial({ materialName = "Glass" } = {}) {
+  const material = useGlassMaterial(materialName);
   return <primitive object={material} attach="material" />;
 }
